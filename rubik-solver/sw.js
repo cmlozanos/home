@@ -1,10 +1,10 @@
-const APP_CACHE = "rubik-solver-app-v2.0.0-refinement4";
+const APP_CACHE = "rubik-solver-app-v2.0.0-refinement4-fit5";
 const RUNTIME_CACHE = "rubik-solver-runtime-v2.0.0-refinement4";
 
 const PRECACHE_ASSETS = ["family-v2/family.css?v=2.0.0","family-v2/family.js?v=2.0.0","family-v2/playwrite-es.ttf","family-v2/OFL.txt",
   "./",
   "./index.html",
-  "./styles.css?v=2.0.0-r4",
+  "./styles.css?v=2.0.0-fit5",
   "./app.js?v=2.0.0",
   "./solver-worker.js",
   "./manifest.webmanifest",

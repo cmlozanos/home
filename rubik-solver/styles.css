@@ -1302,3 +1302,36 @@ html[data-native-theme=light] .validation-box.ok{color:#24533c;background:#e0f1d
 html[data-native-theme=dark] .validation-box.ok{color:#d8f0d7;background:#24483f;border-color:#6b9980}
 html[data-native-theme=light] .validation-box.warn{color:#725019;background:#fff0ce;border-color:#b88e40}
 html[data-native-theme=light] .validation-box.error{color:#842f36;background:#ffe2df;border-color:#ba6d6d}
+
+.family-v2 .hero-tools, .family-v2 .actions-row, .family-v2 .mode-card { align-items:center; }
+.family-v2 .actions-row .btn { flex:1; padding:4px 6px; line-height:1.5; }
+.family-v2 .mode-card { justify-content:center; }
+@media(max-height:500px) and (orientation:landscape) {
+  .family-v2 .app-shell { padding:4px; }
+  .family-v2 .card-panel { padding:4px; }
+  .family-v2 .mode-grid, .family-v2 .mobile-paint-tray, .family-v2 .cube-viewer { margin:2px 0; }
+  .family-v2 .row { gap:4px; }
+}
+@media(max-width:500px) {
+  .family-v2 .app-shell { padding:4px; }
+  .family-v2 .row { gap:4px; }
+  .family-v2 .card-panel { padding:4px; }
+  .family-v2 .actions-row { display:grid; grid-template-columns:1fr 1fr; width:100%; }
+  .family-v2 .actions-row .btn { padding:2px; font-size:12px; }
+  .family-v2 .viewer-help { margin:0; }
+  .family-v2 .mode-grid, .family-v2 .mobile-paint-tray, .family-v2 .cube-viewer { margin:2px 0; }
+}
+.family-v2 .side-column { align-content:start; grid-auto-rows:max-content; }
+.family-v2 .side-column details { min-width:0; overflow-wrap:anywhere; }
+.family-v2 .side-column summary { line-height:1.6; min-height:44px; padding:6px; }
+@media(max-width:500px) {
+  .family-v2 .side-column { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .family-v2 .side-column .solve-panel, .family-v2 .side-column details[open] { grid-column:1/-1; }
+  .family-v2 .side-column .references-panel, .family-v2 .side-column .help-panel { margin:0; padding:0; }
+  .family-v2 .viewer-help { grid-column:1/-1; line-height:1.35; }
+  .family-v2 .cube-viewer .cube-stage { grid-row:1; }
+}
+@media(max-width:500px) {
+  .family-v2 .hero { margin-bottom:4px; }
+  .family-v2 .card-panel.solve-panel { padding-block:2px; }
+}

@@ -40,3 +40,14 @@ html.family-v2 button.selected { outline:2px solid var(--family-ink); outline-of
 #hud { top:76px; }
 #hud #laps { color:#fff; background:#214843; }
 @media(max-height:540px) { header { top:0; } #hud { top:64px; } .veil { top:60px; height:calc(var(--family-height,100vh) - 60px); } }
+
+/* Match the car preview to the native renderer, without a second animation loop. */
+.family-v2 #cars canvas { position:static; width:100%; height:100%; max-width:108px; object-fit:contain; pointer-events:none; }
+.family-v2 #cars button, .family-v2 #tracks button { padding:3px; line-height:1; border-radius:12px; }
+.family-v2 .card h1 { line-height:1.6; letter-spacing:0; }
+.family-v2 .card h1 em { color:#a65116; }
+.family-v2[data-family-theme=dark] .card h1 em { color:#ffcf75; }
+.family-v2 .card .credits { color:var(--family-ink); }
+.family-v2 .card .play { color:white; background:#225e60; box-shadow:inset 0 -3px #153e47; }
+.family-v2 #controls button { display:grid; place-items:center; height:clamp(48px,10vmin,64px); padding:0; line-height:1; }
+@media(max-height:540px) { .family-v2 .card h1 { font-size:clamp(16px,3.2vw,24px); } }

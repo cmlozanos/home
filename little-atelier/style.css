@@ -49,3 +49,28 @@ html[data-native-theme=dark] .swatch.active,html[data-native-theme=dark] .backgr
 
 /* Native help must sit above the reachable family toolbar, including its close target. */
 #help-panel,#help-dialog{z-index:10002}
+
+.family-v2 .corner-two { right:-5px; }
+.family-v2 .corner-one { left:-5px; }
+.family-v2 .tools button { width:44px; height:44px; flex:0 0 44px; }
+.family-v2 .swatch.active { transform:none; }
+.family-v2 .tools .tool-line, .family-v2 .tools .group { gap:4px; flex-wrap:wrap; justify-content:center; }
+@media(max-width:540px), (max-height:520px) {
+  .family-v2 .tools { display:grid; grid-template-columns:repeat(5,44px); justify-content:center; align-content:center; gap:3px; padding:5px; }
+  .family-v2 .tools .tool-line, .family-v2 .tools .group { display:contents; }
+  .family-v2 .tools .swatch { border-width:6px; }
+  .family-v2 .tools .background { border-width:5px; }
+}
+@media(max-width:540px) and (orientation:portrait) {
+  .family-v2 .tools { grid-template-columns:repeat(5,44px); }
+  .family-v2 main { gap:8px; }
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .family-v2 .tools { width:246px; grid-template-columns:repeat(5,44px); }
+  .family-v2 main { gap:8px; }
+  .family-v2 footer { height:20px; }
+}
+@media(max-height:340px) and (orientation:landscape) {
+  .family-v2 .tools { padding:2px; gap:2px; }
+  .family-v2 footer { height:24px; }
+}

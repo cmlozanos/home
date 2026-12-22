@@ -22,7 +22,7 @@ test('Salto Neón accepts taps and keys, pauses, retries and exposes child-frien
   expect((await read(page)).state.jumps).toBe(1);
   await page.locator('#retry').click();expect((await read(page)).state.status).toBe('playing');
   await page.keyboard.press('Space');await expect.poll(async()=>(await read(page)).state.jumps).toBeGreaterThan(0);
-  await page.getByRole('button',{name:'Elegir circuito',exact:true}).click();await page.locator('[data-level="2"]').click();await clickSetting(page,'#difficulty');
+  await page.getByRole('button',{name:'Inicio del juego',exact:true}).click();await expect(page.locator('#menu')).toBeVisible();await page.locator('[data-level="2"]').click();await clickSetting(page,'#difficulty');
   expect((await read(page)).selected).toBe(2);expect((await read(page)).difficulty).toBe('normal');
   await adults(page);await page.locator('#help').click();await expect(page.locator('#sound')).toHaveAttribute('aria-pressed','false');await page.locator('#close-help').click();await page.locator('family-v2-shell #close').click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);

@@ -35,3 +35,9 @@ header #progress { max-width:240px; }
 @media(max-width:360px) { header button,header .icon-button { min-width:44px; min-height:44px; } }
 #help-panel[slot] { position:static; transform:none; max-height:none; max-width:100%; padding:8px; }
 #help-panel[slot] .close { position:static; float:right; }
+
+.family-v2 .level-picker button { display:grid; place-content:center; justify-items:center; gap:1px; padding:2px; }
+.family-v2 .level-picker span { line-height:1.1; font-size:26px; }
+.family-v2 .level-picker small { line-height:1.55; }
+.family-v2 #menu .play { margin:8px auto 0; }
+@media(max-width:420px) { .family-v2 header { padding-bottom:18px; } }

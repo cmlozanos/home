@@ -39,3 +39,14 @@ html[data-native-theme=dark] .garden-bar{color:#e3e8cc}
 
 /* Native help must sit above the reachable family toolbar, including its close target. */
 #help-panel,#help-dialog{z-index:10002}
+
+.family-v2 .action-buttons .round, .family-v2 .direction { width:44px; height:44px; }
+.family-v2 .direction-pad { grid-template-columns:repeat(3,44px); grid-template-rows:repeat(3,44px); gap:3px; }
+.family-v2 .level { min-height:44px; }
+@media(max-width:650px) and (orientation:portrait) {
+  html.family-v2 header { flex-wrap:nowrap; min-height:68px; }
+  html.family-v2 header h1 { font-size:clamp(15px,4.5vw,19px); line-height:1.65; }
+  .family-v2 .app { padding-inline:8px; }
+  .family-v2 .action-buttons { gap:5px; }
+}
+@media(max-width:380px) { html.family-v2 .brand h1 span { font-size:inherit; margin:0; } }

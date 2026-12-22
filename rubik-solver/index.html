@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=2.0.0-r4" />
+  <link rel="stylesheet" href="./styles.css?v=2.0.0-fit5" />
 <link rel="stylesheet" href="family-v2/family.css?v=2.0.0">
 </head>
 <body>
@@ -182,6 +182,25 @@
             <li>Resuelve y sigue los movimientos en orden.</li>
           </ol>
         </details>
+        <details class="card-panel references-panel"><summary>Fuentes y licencia MIT · cube.js / Kociemba</summary>
+          <p class="eyebrow">Fuentes</p>
+          <h2>Base algorítmica</h2>
+          <ul>
+            <li>
+              Herbert Kociemba describe el algoritmo de dos fases: primero reduce el cubo al subgrupo
+              <code>&lt;U,D,R2,L2,F2,B2&gt;</code> y después resuelve dentro de ese subgrupo.
+              <a href="https://kociemba.org/math/imptwophase.htm" target="_blank" rel="noopener">kociemba.org</a>
+            </li>
+            <li>
+              <code>cube.js</code> modela cubos 3x3 y porta ese algoritmo para resolver estados en navegadores modernos.
+              <a href="https://github.com/ldez/cubejs" target="_blank" rel="noopener">GitHub</a>
+            </li>
+            <li>
+              La cadena interna sigue el orden de caras <code>U R F D L B</code> documentado por <code>Cube.fromString()</code>.
+              <a href="https://github.com/ldez/cubejs#cubefromstringstr" target="_blank" rel="noopener">documentación</a>
+            </li>
+          </ul>
+        </details>
       </div>
     </section>
 
@@ -213,25 +232,6 @@
       </div>
     </section>
 
-    <details class="card-panel references-panel"><summary>Fuentes y licencia MIT · cube.js / Kociemba</summary>
-      <p class="eyebrow">Fuentes</p>
-      <h2>Base algorítmica</h2>
-      <ul>
-        <li>
-          Herbert Kociemba describe el algoritmo de dos fases: primero reduce el cubo al subgrupo
-          <code>&lt;U,D,R2,L2,F2,B2&gt;</code> y después resuelve dentro de ese subgrupo.
-          <a href="https://kociemba.org/math/imptwophase.htm" target="_blank" rel="noopener">kociemba.org</a>
-        </li>
-        <li>
-          <code>cube.js</code> modela cubos 3x3 y porta ese algoritmo para resolver estados en navegadores modernos.
-          <a href="https://github.com/ldez/cubejs" target="_blank" rel="noopener">GitHub</a>
-        </li>
-        <li>
-          La cadena interna sigue el orden de caras <code>U R F D L B</code> documentado por <code>Cube.fromString()</code>.
-          <a href="https://github.com/ldez/cubejs#cubefromstringstr" target="_blank" rel="noopener">documentación</a>
-        </li>
-      </ul>
-    </details>
   </main>
 
   <script defer src="./vendor/cubejs/cube.js"></script>

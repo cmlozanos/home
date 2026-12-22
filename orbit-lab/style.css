@@ -31,3 +31,13 @@ html.family-v2,html.family-v2 body,.family-v2 #app{height:var(--family-height,10
 .family-v2 .body-button.selected{box-shadow:inset 0 0 0 2px #79bbbd77}
 .family-v2[data-family-theme=dark] .start{background:#94e3ce;color:#123b3d;box-shadow:0 8px 22px #0003}
 .family-v2 .body-label{font-size:11px}
+
+.family-v2 .palette { gap:3px; padding:5px; }
+.family-v2 .palette .body-button { padding:2px; min-width:44px; align-items:center; justify-content:center; }
+.family-v2 .palette .body-label { line-height:1.65; white-space:normal; }
+@media(max-width:480px) {
+  .family-v2 .palette { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .family-v2 .palette .body-button { width:100%; height:57px; gap:4px; }
+}
+@media(max-width:480px) { .family-v2 .workbench { bottom:calc(max(12px,env(safe-area-inset-bottom)) + 136px); } }
+.family-v2 .palette .giant::after { left:50%; top:50%; transform:translate(-50%,-50%) rotate(-25deg); width:140%; }

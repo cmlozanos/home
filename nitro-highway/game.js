@@ -15,6 +15,7 @@
 (function () {
   'use strict';
   var H = Highway, $ = function (id) { return document.getElementById(id); }, canvas = $('road'), ctx = canvas.getContext('2d');
+  var raceContext = ctx;
   var selectedCar = 0, selectedTrack = 0, s = H.make(0, 0), input = { assist: true }, running = false, paused = false, blocked = true, familyPaused = false, sound = false, audio, gate;
   var w = 800, h = 600, last = 0, accumulator = 0, shown = false, pointerKeys = {}, keyboardKeys = {};
   function sceneFont(size) {
@@ -33,7 +34,12 @@
   function clearInput() { var assist = input.assist; input = { assist: assist }; pointerKeys = {}; keyboardKeys = {}; document.querySelectorAll('[data-input]').forEach(function (b) { b.classList.toggle('held', !!input[b.dataset.input]); }); }
   function allowed() { if (gate) gate.check(); return !blocked; }
   function tone(freq) { if (!sound || blocked || familyPaused || paused) return; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = freq; g.gain.setValueAtTime(.055, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .16); o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + .17); } catch (_) {} }
-  function choices(id, choices, car) { choices.forEach(function (item, i) { var b = document.createElement('button'); b.setAttribute('aria-label', item.name); b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false'); b.className = i === 0 ? 'selected' : ''; b.dataset.choice = String(i); if (car) { var swatch = document.createElement('span'); swatch.className = 'swatch'; swatch.style.background = item.color; b.appendChild(swatch); } else b.textContent = item.icon; b.onclick = function () { if (!allowed()) return; if (car) selectedCar = i; else selectedTrack = i; $(id).querySelectorAll('button').forEach(function (el, j) { el.classList.toggle('selected', j === i); el.setAttribute('aria-pressed', String(j === i)); }); if (!running) s = H.make(selectedTrack, selectedCar); }; $(id).appendChild(b); }); }
+  function choices(id, choices, isCar) { choices.forEach(function (item, i) { var b = document.createElement('button'); b.setAttribute('aria-label', item.name); b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false'); b.className = i === 0 ? 'selected' : ''; b.dataset.choice = String(i); if (isCar) { var icon = document.createElement('canvas');
+      icon.width = 192; icon.height = 100;
+      icon.setAttribute('aria-hidden', 'true');
+      var preview = icon.getContext('2d');
+      car(96, 83, 138, item.color, false, 0, preview);
+      b.appendChild(icon); } else b.textContent = item.icon; b.onclick = function () { if (!allowed()) return; if (isCar) selectedCar = i; else selectedTrack = i; $(id).querySelectorAll('button').forEach(function (el, j) { el.classList.toggle('selected', j === i); el.setAttribute('aria-pressed', String(j === i)); }); if (!running) s = H.make(selectedTrack, selectedCar); }; $(id).appendChild(b); }); }
   choices('cars', H.cars, true); choices('tracks', H.tracks, false);
   function start() { raceInstance++;  if (!allowed()) return; s = H.make(selectedTrack, selectedCar); running = true; paused = false; shown = false; last = 0; accumulator = 0; clearInput(); $('menu').hidden = true; $('result').hidden = true; $('hud').hidden = false; $('controls').hidden = false; $('pause').setAttribute('aria-label', 'Pausar'); tone(460); }
   function result(finish) { paused = true; clearInput(); $('result').hidden = false; $('result-icon').textContent = finish ? '🏆' : 'Ⅱ'; $('result-title').textContent = finish ? '¡Meta!' : 'Pausa'; $('result-stats').textContent = finish ? '⭐ ' + Math.round(s.time) + ' s   ·   ↗ ' + s.jumps : '🚘  ' + H.tracks[s.track].icon; $('next').setAttribute('aria-label', finish ? 'Siguiente circuito' : 'Continuar'); }
@@ -53,19 +59,21 @@
   addEventListener('keydown', function (e) { if ((e.composedPath&&e.composedPath().some(function(n){return n.tagName==='FAMILY-V2-SHELL';})) || !allowed() || familyPaused || (e.target.closest && e.target.closest('input,select,textarea,dialog'))) return; if (e.key === 'Escape') $('pause').click(); if (keyMap[e.key] && running && !paused) { e.preventDefault(); keyboardKeys[e.key] = keyMap[e.key]; input[keyMap[e.key]] = true; } });
   addEventListener('keyup', function (e) { if (keyMap[e.key]) { delete keyboardKeys[e.key]; input[keyMap[e.key]] = Object.keys(keyboardKeys).some(function (key) { return keyboardKeys[key] === keyMap[e.key]; }) || Object.keys(pointerKeys).some(function (id) { return pointerKeys[id] === keyMap[e.key]; }); } });
   addEventListener('blur', clearInput); document.addEventListener('visibilitychange', function () { clearInput(); last = 0; accumulator = 0; }); addEventListener('resize', function () { requestAnimationFrame(resize); });
-  function polygon(points, fill) { ctx.fillStyle = fill; ctx.beginPath(); points.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fill(); }
-  function car(x, y, size, color, boost, tilt) {
+  function polygon(points, fill, ctx = raceContext) { ctx.fillStyle = fill; ctx.beginPath(); points.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fill(); }
+  function car(x, y, size, color, boost, tilt, ctx = raceContext) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(tilt || 0); ctx.scale(size / 120, size / 120);
     ctx.fillStyle = '#07162566'; ctx.beginPath(); ctx.ellipse(0, 6, 64, 13, 0, 0, Math.PI * 2); ctx.fill();
-    if (boost) { polygon([[-34, 1], [-21, 1], [-27, 38 + (decorativeMotion() ? Math.sin(s.time * 35) * 10 : 0)]], '#ff7b3a'); polygon([[21, 1], [34, 1], [27, 38 + (decorativeMotion() ? Math.cos(s.time * 35) * 10 : 0)]], '#ff7b3a'); polygon([[-30, 0], [-24, 0], [-27, 23]], '#fff1a9'); polygon([[24, 0], [30, 0], [27, 23]], '#fff1a9'); }
+    if (boost) { polygon([[-34, 1], [-21, 1], [-27, 38 + (decorativeMotion() ? Math.sin(s.time * 35) * 10 : 0)]], '#ff7b3a', ctx); polygon([[21, 1], [34, 1], [27, 38 + (decorativeMotion() ? Math.cos(s.time * 35) * 10 : 0)]], '#ff7b3a', ctx); polygon([[-30, 0], [-24, 0], [-27, 23]], '#fff1a9', ctx); polygon([[24, 0], [30, 0], [27, 23]], '#fff1a9', ctx); }
     ctx.fillStyle = '#0b1525'; ctx.fillRect(-56, -29, 16, 35); ctx.fillRect(40, -29, 16, 35);
-    polygon([[-58, 0], [-53, -31], [-36, -42], [-26, -64], [26, -64], [36, -42], [53, -31], [58, 0]], color);
-    polygon([[-29, -42], [-21, -59], [21, -59], [29, -42]], '#15384b');
-    polygon([[-21, -57], [18, -57], [23, -49], [-25, -49]], '#81c4d7');
-    polygon([[-50, -29], [-32, -36], [32, -36], [50, -29], [42, -21], [-42, -21]], '#ffffff25');
-    polygon([[-52, -30], [-36, -40], [-29, -62], [-25, -43], [-42, -25], [-48, -2], [-57, -2]], '#ffffff40');
-    polygon([[30, -40], [51, -30], [58, 0], [42, -3]], '#101e3c55');
+    polygon([[-58, 0], [-53, -31], [-36, -42], [-26, -64], [26, -64], [36, -42], [53, -31], [58, 0]], color, ctx);
+    polygon([[-29, -42], [-21, -59], [21, -59], [29, -42]], '#15384b', ctx);
+    polygon([[-21, -57], [18, -57], [23, -49], [-25, -49]], '#81c4d7', ctx);
+    polygon([[-50, -29], [-32, -36], [32, -36], [50, -29], [42, -21], [-42, -21]], '#ffffff25', ctx);
+    polygon([[-52, -30], [-36, -40], [-29, -62], [-25, -43], [-42, -25], [-48, -2], [-57, -2]], '#ffffff40', ctx);
+    polygon([[30, -40], [51, -30], [58, 0], [42, -3]], '#101e3c55', ctx);
     ctx.fillStyle = '#152330'; ctx.fillRect(-45, -9, 90, 8); ctx.fillRect(-34, -21, 68, 5); ctx.fillStyle = '#ffefbb'; ctx.fillRect(-48, -18, 18, 5); ctx.fillRect(30, -18, 18, 5);
+    ctx.fillStyle = '#e44236'; ctx.fillRect(-47, -17, 16, 3); ctx.fillRect(31, -17, 16, 3);
+    ctx.fillStyle = '#dde9fa'; ctx.fillRect(-11, -14, 22, 6);
     ctx.fillStyle = '#071928'; ctx.fillRect(-45, -39, 90, 5); ctx.fillStyle = '#ffffff70'; ctx.fillRect(-25, -64, 50, 3); ctx.restore();
   }
   function draw() {

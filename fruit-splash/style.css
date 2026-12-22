@@ -35,3 +35,8 @@ html[data-native-theme=dark] .mode{background:linear-gradient(140deg,#405c58,#23
 html[data-native-theme=dark] .mode.selected{background:linear-gradient(140deg,#dcebab,#aac87c);color:#243e2c}
 html[data-native-theme=dark] .score,html[data-native-theme=dark] .progress,html[data-native-theme=dark] .harvest,html[data-native-theme=dark] .swipe-hint,html[data-native-theme=dark] .eyebrow,html[data-native-theme=dark] .subtitle{color:#edf4d3}
 html[data-native-theme=dark] .swipe-line{border-color:#edf4d3}
+
+.family-v2 .modes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:min(100%,330px); gap:8px; justify-self:center; }
+.family-v2 .modes .mode { min-width:44px; padding:4px; gap:6px; }
+.family-v2 .mode span { line-height:1.7; }
+.family-v2 .dialog-actions button { min-height:48px; display:inline-flex; align-items:center; justify-content:center; }
