@@ -80,3 +80,74 @@ test('pocket-karts: chase camera keeps horizon and seat fixed even across the an
   for(const sky of results.sky)expect(sky).toEqual([1,0,0,1,0,0]);
   for(const seat of results.seat)expect(seat).toEqual(results.seat[0]);
 });
+
+test('pocket-karts: rim follows an arc, centres on release and does not spin a stationary kart',async({page})=>{
+  await page.goto('pocket-karts/?test=1');
+  await page.selectOption('#mode','free');await page.selectOption('#level',{index:2});await page.click('#play');
+  const read=()=>page.evaluate(()=>window.__karts);
+  await expect.poll(async()=> (await read()).time).toBeGreaterThan(.05);
+  const before=await read(), box=await page.locator('#wheel').boundingBox();
+  const x=box.x+box.width/2, y=box.y+box.height/2, radius=box.width*.4;
+  await page.mouse.move(x+1,y-radius);await page.mouse.down();
+  await page.mouse.move(x+radius,y,{steps:6});
+  await expect.poll(async()=> (await read()).steering).toBeGreaterThan(.65);
+  const right=await read();
+  await page.mouse.move(x+radius*.75,y+radius*.65,{steps:5});
+  expect((await read()).steer).toBeGreaterThan(right.steer);
+  expect((await read()).angle).toBe(before.angle);
+  await page.mouse.up();
+  await expect.poll(async()=> (await read()).steering).toBe(0);
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async()=> (await read()).roll).toBeGreaterThan(1);
+  await page.keyboard.up('ArrowUp');await page.keyboard.down('ArrowDown');
+  await expect.poll(async()=> (await read()).braking).toBe(true);
+  await expect.poll(async()=> (await read()).braking).toBe(false);
+  const stopped=await read();
+  await expect.poll(async()=> (await read()).roll).toBeLessThan(stopped.roll);
+  await page.keyboard.up('ArrowDown');
+});
+
+test('pocket-karts: tyre pixels follow wheel rotation, not wall time',async({page})=>{
+  await page.goto('pocket-karts/?test=1');
+  const frames=await page.evaluate(()=>{
+    const ctx=document.querySelector('#circuit').getContext('2d');
+    const s=Karts.race(0,0,2,'free');
+    KartView.reset();
+    const scale=Math.min(innerWidth*.008,innerHeight*.009);
+    const base=innerHeight*(innerWidth<innerHeight?.73:.81);
+    return [0,0,1,0].map(angle=>{
+      s.roll=angle;
+      KartView.draw(s,true,false,true,'17px "Family School"',1/60);
+      return Array.from(ctx.getImageData(innerWidth/2+9*scale,base-7*scale,4*scale,6*scale).data);
+    });
+  });
+  expect(frames[0]).toEqual(frames[1]);
+  expect(frames[1]).not.toEqual(frames[2]);
+  expect(frames[0]).toEqual(frames[3]);
+});
+
+test('pocket-karts: engine requires opt-in and stops on pause',async({page})=>{
+  const {clickSetting}=require('./helpers/adult-settings.cjs');
+  await page.addInitScript(()=>{
+    const proto=AudioContext.prototype,create=proto.createOscillator;
+    window.engines=0;
+    proto.createOscillator=function(){
+      const oscillator=create.call(this),start=oscillator.start;
+      oscillator.start=function(...args){
+        if(this.type==='sawtooth'){
+          window.engines++;
+          this.addEventListener('ended',()=>window.engines--);
+        }
+        return start.apply(this,args);
+      };
+      return oscillator;
+    };
+  });
+  await page.goto('pocket-karts/?test=1');await page.click('#play');
+  await expect.poll(()=>page.evaluate(()=>__karts.time)).toBeGreaterThan(.05);
+  expect(await page.evaluate(()=>engines)).toBe(0);
+  await clickSetting(page,'#sound');
+  await expect.poll(()=>page.evaluate(()=>engines)).toBe(1);
+  await page.click('#pause');
+  await expect.poll(()=>page.evaluate(()=>engines)).toBe(0);
+});

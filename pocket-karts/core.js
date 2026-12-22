@@ -62,30 +62,74 @@
     best.distance = Math.sqrt(best.distance);
     return best;
   }
-  function make(t, c) { var p = course(t); return { track: t, car: c, points: p, x: p[0].x, y: p[0].y, angle: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x), vx: 0, vy: 0, speed: 0, laps: 0, next: 1, gates: 0, time: 0, finished: false, offroad: false, hits: 0, hitCooldown: 0 }; }
+  // Distances use the same world units as the course; roll is in radians.
+  var wheelbase = 24, wheelRadius = 5, maxLock = .52;
+  function make(t, c) { var p = course(t); return { track: t, car: c, points: p, x: p[0].x, y: p[0].y, angle: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x), vx: 0, vy: 0, speed: 0, steering: 0, roll: 0, slip: 0, braking: false, laps: 0, next: 1, gates: 0, time: 0, finished: false, offroad: false, hits: 0, hitCooldown: 0 }; }
   function steering(input) {
     return clamp(input.steer || (input.right ? 1 : 0) - (input.left ? 1 : 0), -1, 1);
   }
   function step(s, input, dt, limit) {
-    if (s.finished) return;
+    if (s.finished || dt <= 0) return;
     var c = cars[s.car], throttle = input.throttle || input.assist;
     s.time += dt; s.hitCooldown = Math.max(0, s.hitCooldown - dt);
-    var forward = s.vx * Math.cos(s.angle) + s.vy * Math.sin(s.angle), lateral = -s.vx * Math.sin(s.angle) + s.vy * Math.cos(s.angle);
-    forward += (input.brake ? -220 : throttle ? (s.boosted ? 205 : s.car === 3 ? 137 : 112) : -Math.sign(forward) * 30) * dt;
-    forward = clamp(forward, input.brake ? -45 : 0, limit === undefined ? c.speed * (input.assist ? .88 : 1) : limit);
-    var steer = steering(input);
-    s.angle += steer * (s.drifts ? (s.car === 6 ? 2.5 : 2.25) : 1.85) * clamp(Math.abs(forward) / 45, input.throttle || input.assist || input.brake ? .35 : 0, 1) * (forward < 0 ? -1 : 1) * dt;
-    if (s.drifts) lateral -= steer * forward * 1.2 * dt;
-    lateral *= Math.exp(-c.grip * (s.drifts ? .28 : 1) * (s.track === 3 && s.mode ? .65 : 1) * dt); forward *= Math.exp(-.10 * dt);
-    s.vx = Math.cos(s.angle) * forward - Math.sin(s.angle) * lateral;
-    s.vy = Math.sin(s.angle) * forward + Math.cos(s.angle) * lateral;
+    var x = s.x, y = s.y, cos = Math.cos(s.angle), sin = Math.sin(s.angle);
+    var forward = s.vx*cos + s.vy*sin, lateral = s.vy*cos - s.vx*sin;
+    var top = limit === undefined ? c.speed * (input.assist ? .88 : 1) : limit;
+    var engine = s.boosted ? 205 : s.car === 3 ? 137 : 112;
+    // Brake to zero before engaging the opposite gear. A falling speed limit
+    // dissipates momentum progressively, including on turbo and draft exit.
+    s.braking = input.brake ? forward > 0 : (!!throttle && forward < 0) || forward > top + 1;
+    if (input.brake) {
+      forward = forward > 0 ? Math.max(0, forward-220*dt) : Math.max(-45, forward-85*dt);
+    } else if (forward > top) {
+      forward = Math.max(top, forward-(s.level === 0 && top < 136 ? 110 : 70)*dt);
+    } else if (throttle) {
+      forward = forward < 0 ? Math.min(0, forward+180*dt) : Math.min(top, forward+engine*dt);
+    } else {
+      forward = Math.sign(forward)*Math.max(0, Math.abs(forward)-30*dt);
+    }
+    forward *= Math.exp(-.10*dt);
+
+    // Bicycle yaw is signed by travel direction. Limit centripetal acceleration
+    // and rotate the old velocity into the new body frame before tyre relaxation.
+    s.steering += clamp(steering(input)-s.steering, -10*dt, 10*dt);
+    var surface = s.offroad ? .72 : s.track === 3 ? .8 : 1;
+    var grip = 1.65*c.grip*surface;
+    var lock = s.steering*maxLock*(s.drifts ? (s.car === 6 ? 1.24 : 1.12) : 1);
+    var yaw = forward*Math.tan(lock)/wheelbase;
+    var yawLimit = (310 + 9*c.grip)*surface/Math.max(1, Math.abs(forward));
+    var turn = clamp(yaw, -yawLimit, yawLimit)*dt;
+    s.angle += turn;
+    var along = forward*Math.cos(turn) + lateral*Math.sin(turn);
+    lateral = (lateral*Math.cos(turn) - forward*Math.sin(turn))*Math.exp(-grip*(s.drifts ? .43 : 1)*dt);
+    cos = Math.cos(s.angle); sin = Math.sin(s.angle);
+    s.vx = cos*along - sin*lateral;
+    s.vy = sin*along + cos*lateral;
     s.x += s.vx * dt; s.y += s.vy * dt;
     var n = nearest(s.x, s.y, s.points); s.offroad = n.distance > 39;
     if (s.offroad) {
       var drag = Math.exp(-(s.car === 4 ? 1.05 : s.mode && s.track === 9 ? 2.2 : 1.5) * dt);
       s.vx *= drag; s.vy *= drag;
     }
-    if (n.distance > 62) { var nx = (s.x - n.x) / n.distance, ny = (s.y - n.y) / n.distance; s.x = n.x + nx * 62; s.y = n.y + ny * 62; var outward = s.vx * nx + s.vy * ny; if (outward > 0) { s.vx -= outward * nx * 1.2; s.vy -= outward * ny * 1.2; } if (!s.hitCooldown) { s.hits++; s.hitCooldown = 1; } }
+    if (n.distance > 62) {
+      var nx = (s.x - n.x)/n.distance, ny = (s.y - n.y)/n.distance;
+      s.x = n.x + nx*62; s.y = n.y + ny*62;
+      var outward = s.vx*nx + s.vy*ny;
+      if (outward > 0) {
+        s.vx -= outward*nx*1.2; s.vy -= outward*ny*1.2;
+        // A powered front tyre against the rail slides along it. No motor
+        // torque or wheel deflection means no extra motion or rotation.
+        if (throttle && !input.brake && cos*nx + sin*ny > 0) {
+          var push = s.steering*Math.min(outward, engine*dt);
+          s.vx -= ny*push; s.vy += nx*push;
+          s.angle += push/wheelbase;
+          cos = Math.cos(s.angle); sin = Math.sin(s.angle);
+        }
+      }
+      if (!s.hitCooldown) { s.hits++; s.hitCooldown = 1; }
+    }
+    s.slip = s.vy*cos - s.vx*sin || 0;
+    s.roll += ((s.x-x)*cos + (s.y-y)*sin)/wheelRadius;
     var target = s.points[s.next * 10];
     var afterTarget = s.points[(s.next * 10 + 1) % 120], tx = afterTarget.x - target.x, ty = afterTarget.y - target.y;
     if (dt > 0 && s.vx * tx + s.vy * ty > 0 && Math.hypot(s.x - target.x, s.y - target.y) < 47) { s.gates++; if (s.next === 0) s.laps++; s.next = (s.next + 1) % 12; }
@@ -109,7 +153,7 @@
         r.points = s.points;
         r.lane = i % 2 ? -23 : 23;
         r.position = -2 - 4 * Math.floor(i / 2);
-        r.pace = [132, 144, 165][level] - i*5 + (cars[r.car].speed - 155)*.15;
+        r.pace = [134, 144, 165][level] - i*5 + (cars[r.car].speed - 155)*.15;
         placeRival(r); s.rivals.push(r);
       }
     }
@@ -119,7 +163,10 @@
   function placeRival(r) {
     var i = Math.floor(r.position), f = r.position - i;
     var a = r.points[(i+120)%120], b = r.points[(i+121)%120];
-    r.angle = Math.atan2(b.y-a.y, b.x-a.x);
+    // Interpolate the lane normal too, so changing segments cannot jerk the wheels.
+    var prev = r.points[(i+119)%120], next = r.points[(i+122)%120];
+    r.angle = Math.atan2((1-f)*(b.y-prev.y) + f*(next.y-a.y),
+                         (1-f)*(b.x-prev.x) + f*(next.x-a.x));
     r.x = a.x + f*(b.x-a.x) - r.lane*Math.sin(r.angle);
     r.y = a.y + f*(b.y-a.y) + r.lane*Math.cos(r.angle);
     r.vx = r.speed*Math.cos(r.angle); r.vy = r.speed*Math.sin(r.angle);
@@ -130,9 +177,13 @@
     var i = Math.floor(r.position), a = r.points[(i+120)%120], b = r.points[(i+121)%120];
     var ahead = r.points[(i+126)%120];
     var bend = Math.sin(Math.atan2(ahead.y-b.y, ahead.x-b.x)-r.angle);
-    r.speed = Math.min(r.speed + 102*dt, r.pace*(1 - .24*Math.abs(bend)));
+    var x = r.x, y = r.y, desired = r.pace*(1 - .24*Math.abs(bend));
+    r.braking = r.speed > desired;
+    r.speed += clamp(desired-r.speed, -220*dt, 102*dt);
+    r.steering = clamp(Math.atan(2*wheelbase*bend/Math.hypot(ahead.x-a.x,ahead.y-a.y))/maxLock,-1,1);
     r.position += dt*r.speed / Math.hypot(b.x-a.x, b.y-a.y);
     placeRival(r);
+    r.roll += ((r.x-x)*Math.cos(r.angle) + (r.y-y)*Math.sin(r.angle))/wheelRadius;
     var target = r.points[r.next*10];
     if (r.position > (r.gates+1)*10-8 && Math.hypot(r.x-target.x,r.y-target.y)<47) {
       r.gates++; r.next = (r.next+1)%12;
@@ -185,11 +236,11 @@
     var recharge = s.drifts ? .32 : s.drafting ? .22 : .055;
     if (s.boosted) s.turbo = Math.max(0, s.turbo - (s.car === 5 ? .33 : .45)*dt + (s.drafting ? .22 : 0)*dt);
     else if (!input.turbo) s.turbo = Math.min(1, s.turbo + recharge*dt);
+    // Learner braking still limits corner entry under boost. Track strips and
+    // drafting remain useful even at the assisted cruise speed.
+    if (s.boosted) limit = auto ? Math.min(144, limit*1.32) : limit*1.32;
     if (s.track === 10 && n.index >= 24 && n.index < 32) limit *= 1.15;
-    if (s.boosted) limit *= 1.32;
     if (s.drafting) limit *= 1.08;
-    // Decelerate after the boost instead of snapping to the unassisted top speed.
-    if (!s.boosted && s.speed > limit && s.speed > cars[s.car].speed) limit = Math.max(limit,s.speed-70*dt);
     step(s, { throttle: throttle, brake: input.brake, steer: steer }, dt, limit);
     // A low-gravity crest on the space circuit; no collision while airborne.
     s.jump = s.track === 7 && n.index >= 50 && n.index < 60 ? Math.sin((n.index-50)*Math.PI/10) : 0;

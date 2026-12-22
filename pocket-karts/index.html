@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#102d3b"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Mini Karts</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=3.0.0"><link rel="stylesheet" href="school.css?v=3.0.0"><link rel="stylesheet" href="family-v2/family.css?v=2.0.0">
+<link rel="stylesheet" href="style.css?v=3.2.0"><link rel="stylesheet" href="school.css?v=3.0.0"><link rel="stylesheet" href="family-v2/family.css?v=2.0.0">
 </head><body>
 <canvas id="circuit" aria-label="Circuito de karts"></canvas>
 <header><span data-family-slot></span>
@@ -27,14 +27,30 @@
     <div class="note"><span id="mission" aria-live="polite"></span><a href="THIRD_PARTY.md" class="credits">Créditos</a></div>
   </section>
 </main>
-<p id="guide" hidden>Gira con el volante o con ← →. Acelera con ↑ y frena o retrocede con ↓. Turbo: espacio. Derrape: Mayús. Aprendiz ayuda a girar y frenar. Piloto permite aceleración automática opcional. Experto es manual. Sigue las flechas durante dos vueltas.</p>
+<p id="guide" hidden>Gira el aro con el dedo o usa ← →. Suelta para centrar. Acelera con ↑ y frena o retrocede con ↓. Turbo: espacio. Derrape: Mayús. Aprendiz ayuda a girar y frenar. Piloto permite aceleración automática opcional. Experto es manual. Sigue las flechas durante dos vueltas.</p>
 <div id="result" class="veil" hidden><section class="card"><h2 id="result-title"></h2><p id="result-stats"></p><div id="podium"></div><div class="actions">
 <button id="garage" aria-label="Elegir kart y circuito">Garaje</button><button id="retry" aria-label="Repetir carrera">Repetir</button><button id="next" aria-label="Siguiente circuito"></button></div></section></div>
 <nav id="controls" hidden aria-label="Conducir">
-  <div id="wheel"><button data-input="left" aria-label="Girar izquierda">◀</button><button data-input="right" aria-label="Girar derecha">▶</button></div>
+  <div id="wheel">
+    <svg viewBox="0 0 160 160" aria-hidden="true">
+      <defs>
+        <linearGradient id="leather" x2="0" y2="1"><stop stop-color="#475774"/><stop offset=".42" stop-color="#1a2536"/><stop offset="1" stop-color="#0c1522"/></linearGradient>
+        <linearGradient id="alloy" x2="0" y2="1"><stop stop-color="#f1f7ff"/><stop offset=".45" stop-color="#96aac1"/><stop offset="1" stop-color="#415574"/></linearGradient>
+      </defs>
+      <circle cx="80" cy="80" r="69" fill="#0a172650" stroke="#081221" stroke-width="20"/>
+      <circle cx="80" cy="80" r="69" fill="none" stroke="url(#leather)" stroke-width="16"/>
+      <path d="M22 57Q14 80 24 106M138 57Q146 80 136 106" fill="none" stroke="#19283f" stroke-width="20" stroke-linecap="round"/>
+      <path d="M14 54Q4 80 17 107M146 54Q156 80 143 107" fill="none" stroke="#6881a2" stroke-width="6" stroke-dasharray="2 4"/>
+      <path d="M71 11Q80 10 89 11" fill="none" stroke="#ecff63" stroke-width="17"/>
+      <path d="M21 68L80 75 139 68 136 92 101 96 90 144H70L59 96 24 92Z" fill="url(#alloy)" stroke="#0f1a2b" stroke-width="4"/>
+      <path d="M34 78H59M101 78H126M80 106V132" stroke="#203046" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="80" cy="80" r="26" fill="#192738" stroke="#526785" stroke-width="4"/>
+      <path d="M64 87L73 72 80 82 87 72 96 87" fill="none" stroke="#e2ff6a" stroke-width="5"/>
+      <g fill="white"><circle cx="80" cy="61" r="2"/><circle cx="63" cy="90" r="2"/><circle cx="97" cy="90" r="2"/></g>
+    </svg><button data-input="left" aria-label="Girar izquierda">◀</button><button data-input="right" aria-label="Girar derecha">▶</button></div>
   <div class="pedals"><button data-input="drift" aria-label="Derrapar">Derrape</button><button data-input="turbo" aria-label="Turbo">Turbo</button><button data-input="brake" aria-label="Frenar y retroceder">Freno</button><button data-input="throttle" aria-label="Acelerar">Gas</button></div>
 </nav>
 <div id="school" hidden></div>
 <script src="learning-profile.js?v=20260928-4"></script><script src="reading-words.js?v=20260928-1"></script><script src="learning-gate.js?v=20260928-4"></script>
-<script src="core.js?v=3.0.0"></script><script src="art.js?v=3.1.0"></script><script src="school.js?v=3.0.0"></script><script src="view.js?v=3.1.0"></script><script src="game.js?v=3.0.0"></script>
+<script src="core.js?v=3.2.0"></script><script src="art.js?v=3.2.0"></script><script src="school.js?v=3.0.0"></script><script src="view.js?v=3.2.0"></script><script src="game.js?v=3.2.0"></script>
 <script defer src="family-v2/family.js?v=2.0.0" data-game="pocket-karts"></script></body></html>

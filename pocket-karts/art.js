@@ -453,14 +453,8 @@
       for (let j = 0; j < 4; j++) box(c,21+j,-15-j*3,6,1.5,trim);
       shape(c,'M27-27 Q28-35 34-35 H42 Q48-35 49-26 V-8 Q49-1 44-1 H31 Q26-1 26-8Z',tyre,'#080d1b',2);
       for (const x of [32,41]) box(c,x,-33,1.6,31,'#0d1325');
-      for (let y = -29; y < -4; y += 6) {
-        c.save();
-        c.translate(0,y);
-        shape(c,'M28 0 L32 2 M35 0 L39 2 M44 2 L48 0',null,'#070d1d99',1.7);
-        c.restore();
-      }
       box(c,29,-31,16,1.4,'#ffffff55');
-      box(c,45,-26,2,7,trim);
+
       c.restore();
     }
     // Helmet seen from behind: padded collar, shell, air vents and team crest.

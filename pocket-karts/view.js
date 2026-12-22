@@ -168,6 +168,57 @@
     });
     for(let i=0;i<3;i++) props[i]=bitmap(240,224,c=>KartArt.prop(c,s.track,i,night));
   }
+  // The rear axle is rigid. Both tyres share the signed phase from the simulation.
+  // Project a tread around a cylinder: its pitch shortens near the contact patch.
+  function tyres(p, motion){
+    const roll=p.roll || 0;
+    const blur=motion ? Math.min(.78,p.speed/220) : 0;
+    ctx.save();
+    ctx.scale(32/108,26/88);
+    ctx.lineWidth=1.6;
+    ctx.strokeStyle=`rgba(4,10,22,${.92-blur})`;
+    ctx.beginPath();
+    for(let i=0;i<12;i++){
+      const angle=i*Math.PI/6-roll;
+      if(Math.cos(angle)<=0) continue;
+      const y=-16+13*Math.sin(angle);
+      for(const side of [-1,1]){
+        ctx.moveTo(side*29,y);ctx.lineTo(side*36,y+1.6);
+        ctx.moveTo(side*38,y+1.6);ctx.lineTo(side*46,y);
+      }
+    }
+    ctx.stroke();
+    // Pair of registration marks makes even slow motion and reverse legible.
+    for(const side of [-1,1]){
+      for(const offset of [0,Math.PI]){
+        const a=roll+offset, depth=Math.cos(a);
+        if(depth<=0)continue;
+        ctx.fillStyle=offset?'#a3bed4':'#ffdc65';
+        ctx.fillRect(side*43-2,-16-12*Math.sin(a),4,4*depth);
+      }
+      if(p.braking){
+        ctx.fillStyle='#ff2417';ctx.beginPath();ctx.arc(20*side,-17,5,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#fff9d6';ctx.fillRect(20*side-3,-19,6,2.5);
+      }
+    }
+    ctx.restore();
+  }
+  function wake(s,scale,base){
+    const pace=Karts.clamp((s.speed-78)/110,0,1);
+    if(!pace || s.jump) return;
+    ctx.save();ctx.translate(w/2,base);
+    // Peripheral streaks follow the road, never the horizon or controls.
+    ctx.fillStyle=s.boosted?'#a2faff':'#ffffff';
+    for(let i=0;i<18;i++){
+      const phase=(i*.618+Math.abs(s.roll)*.025)%1;
+      const x=(i%2?1:-1)*(16*scale+w*(.09+(i%5)*.05))*(.6+phase);
+      const y=h*(phase*.49-.24);
+      const extent=pace*(s.boosted?.22:.11);
+      ctx.globalAlpha=.44*pace*Math.sin(Math.PI*phase);
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x*(1+extent),y+h*extent*.68);ctx.lineTo(x+2,y);ctx.fill();
+    }
+    ctx.restore();
+  }
   function race(s,night,motion,dt){
     const horizon=h*(w<h?.34:.285), base=h*(w<h?.73:.81);
     const scale=Math.min(w*.008,h*.009), back=84;
@@ -227,6 +278,17 @@
       band(-40,40,'#203045');
       band(-39,39,night?'#354058':s.track===3?'#7396ac':'#536173');
       band(-29,29,night?'#30384e':'#4b596b');
+      // Raised edge studs and short rubber seams provide fixed distance references.
+      if(z<220){
+        for(const side of [-1,1]){
+          const p=a.at(51*side);
+          if(p.depth<near)continue;
+          const q=project(p);
+          ctx.fillStyle=night?'#a6ffff':'#24344d';
+          ctx.fillRect(q.x-q.k,q.y-q.k,2*q.k,q.k);
+        }
+        if(i%3===0)band(23,23.6,'#15233844');
+      }
       if(i%2===0) band(-.65,.65,'#ffffff61');
       if(i%10===5 && z<290){
         const arrow=(l,r)=>({side:a.at(l).side*(1-r)+b.at(l).side*r,depth:a.at(l).depth*(1-r)+b.at(l).depth*r});
@@ -238,6 +300,7 @@
     const fog=ctx.createLinearGradient(0,horizon,0,horizon+(base-horizon)*.36);
     fog.addColorStop(0,night?'#665881':'#e2eddc');fog.addColorStop(1,'#e2eddc00');
     ctx.fillStyle=fog;ctx.fillRect(0,horizon,w,(base-horizon)*.36);
+    if(motion)wake(s,scale,base);
     const items=[];
     function add(p,kind){
       const rel=camera(p.x,p.y);
@@ -267,8 +330,19 @@
         if(!rear.has(p.car))rear.set(p.car,bitmap(216,176,c=>KartArt.rear(c,p.car)));
         ctx.fillStyle='#07162577';ctx.beginPath();ctx.ellipse(0,-1,15,3,0,0,Math.PI*2);ctx.fill();
         if(p.jump)ctx.translate(0,-9*p.jump);
-        if(p===s && motion)ctx.transform(1,0,-.22*Math.sin(delta),1,0,0);
+        if(p===s && motion){
+          const lean=Karts.clamp((p.slip || 0)/230,-.15,.15);
+          ctx.transform(1,0,lean-.16*Math.sin(delta),1,0,0);
+          if(p.drifts && !p.jump){
+            ctx.fillStyle='#eef6ff66';
+            for(let i=0;i<8;i++){
+              const t=(i*.37+p.time*2.5)%1;
+              ctx.beginPath();ctx.arc((i%2?11:-11)+lean*t*60,t*13,1+3*t,0,Math.PI*2);ctx.fill();
+            }
+          }
+        }
         ctx.drawImage(rear.get(p.car),-16,-26,32,26);
+        tyres(p,motion);
         if(p.boosted){ctx.fillStyle='#5bfaff';for(const x of [-7,7]){ctx.beginPath();ctx.moveTo(x-2,-4);ctx.lineTo(x,4);ctx.lineTo(x+2,-4);ctx.fill();}}
       }
       ctx.restore();

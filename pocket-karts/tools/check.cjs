@@ -99,3 +99,64 @@ for (let track = 0; track < K.tracks.length; track++) {
 assert(gasRanks.some(r => r > 1) && gasRanks.includes(1));
 assert(turboRanks.some((rank,i) => rank < gasRanks[i]));
 console.log('Learner rank by track, gas / timed turbo:', gasRanks.join(','), turboRanks.join(','));
+assert(turboRanks.some(rank => rank > 1), 'a fixed boost schedule must not guarantee a win');
+
+// The wheel can turn at rest, but the chassis and tyres cannot travel.
+s = K.make(0, 0);
+const initialAngle = s.angle;
+K.step(s, {right:true}, dt);
+assert(s.steering > 0 && s.steering < 1);
+for (let i = 0; i < 120; i++) K.step(s, {right:true}, dt);
+assert.equal(s.steering, 1);
+assert.equal(s.angle, initialAngle);
+assert.equal(s.roll, 0);
+assert.equal(s.slip, 0);
+K.step(s, {left:true}, dt);
+assert(s.steering > 0 && s.steering < 1, 'no instant lock reversal');
+K.step(s, {brake:true,right:true}, dt);
+assert(s.angle < initialAngle && s.roll < 0, 'reverse steering and wheel rotation');
+const reverseSpeed = s.speed;
+K.step(s, {}, dt);
+assert(s.speed > 0 && s.speed < reverseSpeed, 'reverse coasts on release');
+
+s = K.race(0, 0, 2, 'time');
+const startX = s.x, startY = s.y;
+run(s, .6, () => ({throttle:true}));
+assert(Math.abs(s.roll*5 - Math.hypot(s.x-startX, s.y-startY)) < 1e-8);
+const beforeBrake = s.speed;
+K.tick(s, {brake:true}, dt);
+assert(s.braking && s.speed < beforeBrake && s.speed > 0);
+run(s, .7, () => ({brake:true}));
+assert(!s.braking && s.vx*Math.cos(s.angle)+s.vy*Math.sin(s.angle) < 0);
+
+for (const sign of [-1, 1]) {
+  s = K.race(0, 0, 2, 'time');
+  run(s, .5, () => ({throttle:true}));
+  run(s, .2, () => ({throttle:true, steer:sign}));
+  assert(sign*s.slip < -1 && Math.abs(s.steering) <= 1);
+  const sideways = Math.abs(s.slip);
+  K.tick(s, {}, dt);
+  assert(sign*s.slip < 0, 'lateral inertia survives steering release');
+  run(s, .25, () => ({}));
+  assert(Math.abs(s.slip) < sideways && s.steering === 0);
+}
+s = K.race(0, 0, 2, 'time');
+run(s, 1, () => ({throttle:true, turbo:true, steer:.35}));
+const boostedSpeed = s.speed;
+K.tick(s, {throttle:true, steer:.35}, dt);
+assert(!s.boosted && s.speed < boostedSpeed && boostedSpeed-s.speed < 2, 'smooth turbo exit');
+s = K.race(0, 0, 2, 'quick');
+run(s, 1, drive);
+assert(s.rivals.every(r => r.roll > 0 && Math.abs(r.steering) <= 1 && typeof r.braking === 'boolean'));
+console.log('PASS: progressive steering, signed wheel travel and slip, braking, inertia, turbo exit and rival wheels');
+// At the same high speed the tyres saturate before full mechanical lock.
+function fullLockYaw(track) {
+  const kart = K.make(track, 0);
+  kart.steering = 1;
+  kart.vx = 150*Math.cos(kart.angle); kart.vy = 150*Math.sin(kart.angle);
+  const heading = kart.angle;
+  K.step(kart, {right:true, throttle:true}, dt);
+  return (kart.angle-heading)/dt;
+}
+const dryYaw = fullLockYaw(0);
+assert(dryYaw > 0 && dryYaw < 150*Math.tan(.52)/24 && fullLockYaw(3) < dryYaw);

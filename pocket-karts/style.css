@@ -36,10 +36,12 @@ h1 em{font-style:normal;color:var(--lime)}
 #signal:not(:empty){position:absolute;top:25%;left:50%;transform:translateX(-50%);background:var(--glass);color:var(--lime);padding:6px 16px;border-radius:20px;font-size:clamp(14px,2.6vw,26px);white-space:nowrap}
 #controls{position:fixed;top:calc(var(--h) - var(--pad));transform:translateY(-100%);left:var(--pad);right:var(--pad);display:flex;justify-content:space-between;align-items:end;pointer-events:none;--pedal:clamp(52px,12vmin,92px)}
 #controls button,#wheel{touch-action:none;pointer-events:auto}
-#wheel{display:flex;position:relative;background:#122438cc;border:5px solid #e1edf3;border-radius:50%;width:clamp(108px,26vmin,186px);aspect-ratio:1;box-shadow:0 4px 12px #08182c70}
-#wheel:before{content:'';position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#fdf084 0deg 10deg,transparent 10deg 350deg,#fdf084 350deg);transform:rotate(var(--turn,0deg));pointer-events:none}
-#wheel:after{content:'';position:absolute;inset:35%;border-radius:50%;background:#466077;border:3px solid #91acbc;pointer-events:none}
-#wheel button{flex:1;background:transparent;color:white;padding:0;box-shadow:none;font-size:clamp(16px,3.5vmin,32px)}
+#wheel{display:flex;position:relative;width:clamp(108px,26vmin,186px);aspect-ratio:1}
+#wheel svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:rotate(var(--turn,0deg));filter:drop-shadow(0 3px 4px #07172b70)}
+#wheel button{position:relative;flex:1;background:transparent;color:transparent;padding:0;box-shadow:none;transform:none;filter:none}
+#wheel button:focus-visible{outline-color:#eeff79}
+#speed{font-variant-numeric:tabular-nums;position:relative;white-space:nowrap}
+#speed::after{content:'';position:absolute;bottom:-3px;left:0;width:100%;height:3px;background:linear-gradient(90deg,#a9ff58,#ffcc47 70%,#ff6138);clip-path:inset(0 var(--remaining,100%) 0 0)}
 .pedals{display:grid;grid-template-columns:repeat(2,var(--pedal));gap:8px}
 .pedals button{height:var(--pedal);background:#18384deb;color:white;padding:0;font-size:clamp(11px,2.2vmin,17px);border-radius:24%;box-shadow:inset 0 0 0 2px #ffffff66,inset 0 -5px #08223a33}
 .pedals [data-input=throttle]{background:#d7ff69;color:#12322c}

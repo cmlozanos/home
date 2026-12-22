@@ -40,25 +40,57 @@
     const wheel=[...touches.values()].find(t=>t.steer!==undefined);
     input.steer=wheel ? wheel.steer : Number(input.right)-Number(input.left);
     if(wheel) input.left=input.right=false;
-    $('wheel').style.setProperty('--turn',`${input.steer*110}deg`);
+    if(countdown>0 || !running) paintWheel(input.steer);
     input.assist=level===1 && assist;
   }
-  function clearInput(){keys.clear();touches.clear();syncInput();}
+  const rim=$('wheel');
+  let lastTurn;
+  function paintWheel(value){
+    const turn=Math.round(value*115);
+    if(turn!==lastTurn) rim.style.setProperty('--turn',turn+'deg');
+    lastTurn=turn;
+  }
+  function clearInput(){keys.clear();touches.clear();syncInput();paintWheel(0);stopEngine();}
+  function wheelPosition(e){
+    const box=rim.getBoundingClientRect();
+    const x=(e.clientX-box.left)/box.width*2-1, y=(e.clientY-box.top)/box.height*2-1;
+    return {x,angle:Math.atan2(x,-y),center:Math.hypot(x,y)<.28};
+  }
   function press(e){
     if(!allowed() || !running || paused) return;
     e.preventDefault();
     const name=e.currentTarget.dataset.input;
     const touch={name};
     if(name==='left'||name==='right') {
-      const box=$('wheel').getBoundingClientRect();
-      touch.steer=K.clamp((e.clientX-box.left-box.width/2)/(box.width*.37),-1,1);
+      if([...touches.values()].some(t=>t.steer!==undefined)) return;
+      const point=wheelPosition(e);
+      // A tap still steers. Dragging around the rim then turns in either direction.
+      touch.steer=K.clamp(point.x*.7,-.55,.55);
+      touch.angle=point.angle;
+      touch.drag=point.center;
     }
     touches.set(e.pointerId,touch);syncInput();
-    if(e.type==='pointerdown') try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_){}
+    try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_){}
+  }
+  function turn(e){
+    const touch=touches.get(e.pointerId);
+    if(touch?.steer===undefined) return;
+    const point=wheelPosition(e);
+    if(touch.drag || point.center){
+      touch.drag=true;
+      touch.steer=K.clamp(point.x*1.2,-1,1);
+    }else{
+      const delta=point.angle-touch.angle;
+      const arc=Math.atan2(Math.sin(delta),Math.cos(delta));
+      touch.steer=K.clamp(touch.steer+arc/(115*Math.PI/180),-1,1);
+      touch.angle=point.angle;
+    }
+    touch.name=touch.steer<0?'left':'right';
+    syncInput();
   }
   for(const b of document.querySelectorAll('[data-input]')){
     b.onpointerdown=press;
-    b.onpointermove=e=>{if(touches.get(e.pointerId)?.steer!==undefined) press(e);};
+    b.onpointermove=turn;
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{touches.delete(e.pointerId);syncInput();};
   }
   addEventListener('keydown',e=>{
@@ -70,6 +102,29 @@
   addEventListener('blur',clearInput);
   document.addEventListener('visibilitychange',()=>{clearInput();last=accumulator=0;});
   function tone(frequency) { if (!sound || blocked || familyPaused || paused) return; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = frequency; o.type = 'triangle'; g.gain.setValueAtTime(.065, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .12); o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + .13); } catch (_) {} }
+  // A single filtered engine voice, only after an explicit sound opt-in.
+  let motor;
+  function stopEngine(){
+    if(!motor)return;
+    const now=audio.currentTime;
+    motor.gain.gain.setTargetAtTime(0,now,.012);
+    motor.osc.stop(now+.06);
+    motor=null;
+  }
+  function engineSound(){
+    if(!sound || !audio || !allowed() || paused || document.hidden || s.finished || !document.hasFocus())return;
+    if(!motor){
+      const osc=audio.createOscillator(), gain=audio.createGain(), filter=audio.createBiquadFilter();
+      osc.type='sawtooth'; filter.type='lowpass';gain.gain.value=0;
+      osc.connect(filter).connect(gain).connect(audio.destination);
+      osc.onended=()=>{osc.disconnect();filter.disconnect();gain.disconnect();};
+      osc.start();motor={osc,gain,filter};
+    }
+    const now=audio.currentTime, load=s.braking ? 0 : s.boosted ? 1 : input.throttle ? .8 : .38;
+    motor.osc.frequency.setTargetAtTime(49+s.speed*.72+load*16,now,.08);
+    motor.filter.frequency.setTargetAtTime(180+load*480+s.speed,now,.12);
+    motor.gain.gain.setTargetAtTime(.014+load*.023,now,.05);
+  }
   function draw(dt=0){
     const night=window.FamilyV2?.theme?.() ? FamilyV2.theme()==='dark' : document.documentElement.dataset.familyTheme==='dark';
     const motion=window.FamilyV2?.motionAllowed?.() ?? !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -118,6 +173,7 @@
   function start(){
     if(!allowed()) return;
     s=K.race(selectedTrack,selectedCar,level,mode);
+    if(sound && audio) audio.resume().catch(()=>{});
     raceInstance=Date.now();round=last=accumulator=0;countdown=1.5;paused=false;running=true;
     clearInput();KartView.reset();$('menu').hidden=$('result').hidden=true;showControls(true);
     $('play').blur();updateHud();draw();tone(440);
@@ -165,7 +221,7 @@
   $('garage').onclick=home;$('retry').onclick=start;
   $('next').onclick=()=>{
     if(!allowed()) return;
-    if(!s.finished){paused=false;last=accumulator=0;$('result').hidden=true;showControls(true);return;}
+    if(!s.finished){if(sound && audio) audio.resume().catch(()=>{});paused=false;last=accumulator=0;$('result').hidden=true;showControls(true);return;}
     if(mode==='cup' && stage===3){stage=0;scores=[];selectedTrack=(selectedTrack+9)%12;}
     else{selectedTrack=(selectedTrack+1)%12;stage++;}
     start();
@@ -177,7 +233,17 @@
     $('assist').textContent=assist?'🤝 ✓':'🤝 ○';
   };
   $('help').onclick = function () { if (!blocked) { $('guide').setAttribute('slot', 'family-settings'); this.parentNode.appendChild($('guide')); $('guide').hidden = !$('guide').hidden; } };
-  $('sound').onclick = function () { if (blocked) return; sound = !sound; $('sound').textContent = sound ? '🔊' : '🔇'; $('sound').setAttribute('aria-label', sound ? 'Desactivar sonido' : 'Activar sonido'); $('sound').setAttribute('aria-pressed', String(sound)); if (sound && audio && !familyPaused && !paused) audio.resume().catch(function () {}); tone(650); };
+  $('sound').onclick=()=>{
+    if(blocked)return;
+    if(!sound && !audio){
+      try{audio=new (window.AudioContext || window.webkitAudioContext)();}catch(_){return;}
+    }
+    sound=!sound;
+    if(!sound)stopEngine();
+    $('sound').textContent=sound?'🔊':'🔇';
+    $('sound').setAttribute('aria-label',sound?'Desactivar sonido':'Activar sonido');
+    $('sound').setAttribute('aria-pressed',String(sound));
+  };
   const turbo=document.querySelector('[data-input=turbo]');
   function text(id,value){if($(id).textContent!==value) $(id).textContent=value;}
   function updateHud(){
@@ -188,6 +254,9 @@
     if(school()) status=`Retos ${round}/3`;
     text('position',status);text('laps',mode==='free'?'':`Vuelta ${Math.min(2,s.laps+1)}/2`);
     text('speed',`${Math.round(s.speed*.62)} km/h`);
+    const remaining=Math.round(100*(1-Math.min(1,s.speed/205)))+'%';
+    if($('speed').style.getPropertyValue('--remaining')!==remaining) $('speed').style.setProperty('--remaining',remaining);
+    if(countdown<=0)paintWheel(s.steering || 0);
     const charge=Math.round(s.turbo*100)+'%';
     if(turbo.style.getPropertyValue('--charge')!==charge) turbo.style.setProperty('--charge',charge);
     text('signal',countdown>0?'🔴'.repeat(Math.ceil(countdown*2)):s.time<.55?'🟢 ¡Ya!':s.idle>2?'Gira o pulsa Gas':s.drafting?'Rebufo':s.offroad?'Vuelve a pista':s.drifts?'¡Derrape!':'');
@@ -207,7 +276,7 @@
         KartSchool.open($('school'),mode,level,++round,()=>{last=0;clearInput();showControls(true);},home);break;
       }
     }
-    draw(dt);updateHud();
+    draw(dt);updateHud();engineSound();
     if(s.finished){award('finish',3);tone(900);result(true);}
   }
   function award(id,points){window.FamilyV2?.touch();window.FamilyV2?.award(`kart-${raceInstance}-${id}`,points);}
@@ -224,7 +293,7 @@
   else { $('play').disabled = true; $('guide').hidden = false; $('guide').textContent = 'No se pudo cargar el reto. Recarga la página.'; }
   if(location.search.includes('test=1')) Object.defineProperty(window,'__karts',{get:()=>({
     running,paused,familyPaused,blocked,sound,mode,level,round,stage,held:held(),x:s.x,y:s.y,angle:s.angle,
-    speed:s.speed,laps:s.laps,next:s.next,gates:s.gates,finished:s.finished,track:s.track,car:s.car,time:s.time,
+    steering:s.steering,roll:s.roll,slip:s.slip,braking:s.braking,steer:input.steer,speed:s.speed,laps:s.laps,next:s.next,gates:s.gates,finished:s.finished,track:s.track,car:s.car,time:s.time,
     rank:s.rank,turbo:s.turbo,stars:s.stars,rivals:s.rivals?.length || 0
   })});
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
