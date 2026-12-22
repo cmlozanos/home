@@ -428,5 +428,196 @@
     c.restore();
   }
 
-  window.KartArt = { kart, track };
+  // Rear elevation: the tyre contact patches share the caller's baseline.
+  function rear(c, index) {
+    const [paint, shade, trim, , wing] = garage[index];
+    const metal = gradient(c,0,-24,0,16,['#536685','#e3faff','#48536a','#19233b']);
+    const enamel = gradient(c,-27,-30,54,8,[shade,paint,paint,shade]);
+    const tyre = gradient(c,0,-35,0,34,['#11182b','#485269','#242c40','#080c19']);
+    c.save();
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    c.setLineDash([]);
+    box(c,-36,-19,72,9,ink);
+    box(c,-36,-17,72,3,metal);
+    shape(c,'M-33-31 L-23-42 Q0-52 23-42 L33-31 25-8 H-25Z',enamel,ink,2);
+    for (const side of [-1,1]) {
+      c.save();
+      c.scale(side,1);
+      // Gloves, sleeves, shoulder piping and exposed suspension.
+      oval(c,25,-39,6,6,ink);
+      oval(c,25,-40,4.5,4,white);
+      shape(c,'M9-45 Q18-50 25-35 L19-29 8-34Z',paint,ink,2);
+      shape(c,'M15-44 L21-36',null,trim,3);
+      shape(c,'M19-8 L29-29 M22-23 L31-9',null,'#9eafbd',3);
+      for (let j = 0; j < 4; j++) box(c,21+j,-15-j*3,6,1.5,trim);
+      shape(c,'M27-27 Q28-35 34-35 H42 Q48-35 49-26 V-8 Q49-1 44-1 H31 Q26-1 26-8Z',tyre,'#080d1b',2);
+      for (const x of [32,41]) box(c,x,-33,1.6,31,'#0d1325');
+      for (let y = -29; y < -4; y += 6) {
+        c.save();
+        c.translate(0,y);
+        shape(c,'M28 0 L32 2 M35 0 L39 2 M44 2 L48 0',null,'#070d1d99',1.7);
+        c.restore();
+      }
+      box(c,29,-31,16,1.4,'#ffffff55');
+      box(c,45,-26,2,7,trim);
+      c.restore();
+    }
+    // Helmet seen from behind: padded collar, shell, air vents and team crest.
+    oval(c,0,-44,18,7,ink);
+    const shell = c.createRadialGradient(-7,-72,2,0,-62,20);
+    [white,paint,shade].forEach((color,i) => shell.addColorStop(i/2,color));
+    shape(c,'M-17-52 C-22-71-13-79 0-79 C13-79 22-71 17-52 Q0-43-17-52Z',shell,ink,2);
+    shape(c,'M-16-56 Q0-50 16-56',null,trim,2.5);
+    shape(c,'M-13-67 Q-11-73-6-74',null,'#ffffffbb',2);
+    shape(c,'M-13-60 L-9-59 M13-60 L9-59',null,ink,2);
+    c.save();
+    c.translate(0,-43);
+    c.scale(1.12,1.12);
+    shape(c,liveries[index],trim,shade,.65);
+    c.restore();
+    shape(c,'M-19-38 L-15-44 Q0-39 15-44 L19-38 14-21 H-14Z','#26324a',ink,2);
+    for (const x of [-13,9]) box(c,x,-42,4,18,trim);
+    shape(c,'M-26-24 H26 L22-7 15-4 H-15 L-22-7Z',enamel,ink,2);
+    box(c,-14,-21,28,13,ink);
+    for (let y = -19; y <= -10; y += 3) box(c,-12,y,24,1,'#61718b');
+    for (const side of [-1,1]) {
+      box(c,side*18-2,-33,4,14,ink);
+      box(c,side*18-1,-32,1,12,'#99bdd0');
+      oval(c,side*20,-17,4.5,3.5,'#870f2d');
+      oval(c,side*20,-18,3.5,2,'#ff4053');
+      oval(c,side*20,-19,2,1,'#ffebbb');
+    }
+    for (const x of (index % 2 ? [-8,8] : [0])) {
+      const r = index % 2 ? 5 : 6.5;
+      oval(c,x,-11,r+1,r+1,ink);
+      oval(c,x,-12,r,r,metal);
+      oval(c,x,-12,r-2,r-2,'#080d1d');
+      oval(c,x,-11,r-3,1.2,'#ed6745');
+    }
+    // The plan-view wing profile doubles as a sculpted rear spoiler.
+    c.translate(0,-61);
+    c.scale(2.3,1.25);
+    shape(c,wing,gradient(c,0,20,0,9,[white,paint,shade]),ink,1.3);
+    box(c,-15,24.8,30,1.3,trim);
+    for (const x of [-17,17]) {
+      box(c,x-1,20,2,9,ink);
+      box(c,x-.6,21,1.2,6,paint);
+    }
+    c.restore();
+  }
+
+  // Upright scenery is independent of camera motion and draw order.
+  function prop(c, index, variant, night) {
+    let seed = (index+1)*1987 + variant*7919;
+    function random() {
+      seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    const light = worlds[index][5];
+    const wood = gradient(c,-7,0,14,0,['#603743','#d69950','#784132']);
+    c.save();
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    c.setLineDash([]);
+    c.scale(variant === 1 ? -.92 : 1,1-variant*.04);
+    c.save();
+    if (index === 0 || index === 3 || index === 9 || index === 1) {
+      shape(c,'M-10 0 L-5-41 H6 L10 0Z',wood);
+      shape(c,'M0-17 L-19-34 M1-23 L18-39',null,'#895036',6);
+      if (index === 1 || index === 9) {
+        if (index === 9) {
+          c.save();
+          c.translate(0,-26);
+          c.scale(1.4,1);
+          tree(c,false);
+          c.restore();
+        }
+        c.translate(0,-52);
+        c.scale(1.29,.85);
+        c.rotate(random()*.7);
+        palm(c);
+        for (const x of [-6,2,9]) oval(c,x,10+random()*5,5,6,index === 1 ? '#ac5f32' : '#ff9046');
+      } else {
+        c.translate(0,-40);
+        c.scale(1.55,1.45);
+        tree(c,index === 3);
+        for (let j = 0; j < 14; j++) {
+          const y = random()*32-20, x = (random()-.5)*(34+y*.45);
+          oval(c,x,y,2.5,2.5,index === 3 ? white : '#ff8294');
+          oval(c,x-.5,y-.5,1,1,light);
+        }
+      }
+    } else if (index === 2 || index === 4) {
+      c.scale(1.04,1.28);
+      c.translate(0,-31.48);
+      mesa(c,index === 4);
+      if (index === 2) {
+        shape(c,'M-24 28 V-10 M-24 8 Q-34 8-34-1 M-24 1 Q-15 1-15-5',null,'#217458',7);
+        oval(c,-24,-11,4,3,'#ff628a');
+      } else {
+        for (let i = 0; i < 9; i++) oval(c,random()*28-14,-17-random()*10,1.5,2,light);
+      }
+    } else if (index === 5) {
+      c.translate(0,-15);
+      for (const x of [-22,22,0]) {
+        c.save();
+        c.translate(x,0);
+        c.scale(.85,1);
+        tower(c,x ? '#ff52cb' : light,night ? light : '#88aadd',random);
+        c.restore();
+      }
+    } else if (index === 7) {
+      shape(c,'M-13 0 L-7-23 H7 L13 0Z','#6669a1');
+      oval(c,0,-9,10,3,light);
+      c.translate(0,-47);
+      c.rotate(-.25-random()*.4);
+      oval(c,0,0,41,12,'#e4c3fc');
+      oval(c,0,0,36,9,'#34245c');
+      oval(c,0,0,27,27,gradient(c,-8,-24,16,48,[white,variant === 1 ? '#fe966d' : '#8e7bfa','#342063']));
+      shape(c,'M-39 0 C-37 15 37 15 39 0',null,'#ffdc9e',4);
+    } else {
+      // Crop the aerial base at the foot of the building or candy stick.
+      const clip = new Path2D();
+      clip.rect(-40,-80,80,80);
+      c.clip(clip);
+      if (index === 8) {
+        box(c,-4,-44,8,44,white);
+        c.translate(0,-48);
+        c.scale(1.45,1.45);
+        c.rotate(random());
+        oval(c,0,0,21,21,white);
+        for (let i = 0; i < 7; i++) {
+          c.rotate(tau/7);
+          shape(c,'M0 0 Q-3-16 11-18 Q16-14 17-12 Q4-12 0 0','#ff5482');
+        }
+      } else {
+        const [floor,sx,sy] = ({6:[24,1.12,.86],10:[25,1.17,1.23],11:[30,.92,1.26]})[index];
+        c.scale(sx,sy);
+        c.translate(0,-floor);
+        if (index === 6 || index === 10) {
+          const silhouette = new Path2D();
+          if (index === 6) {
+            silhouette.rect(-40,-70,80,74);
+            silhouette.rect(-24,0,48,8);
+            silhouette.ellipse(0,8,25,16,0,0,tau);
+          } else silhouette.rect(-32,-50,64,75);
+          c.clip(silhouette);
+        }
+        landmark(c,index,random,night);
+      }
+    }
+    c.restore();
+    if (night) {
+      c.globalAlpha *= .85;
+      for (let i = 0; i < 4; i++) {
+        const x = random()*50-25, y = -38-random()*18;
+        oval(c,x,y,3,3,light+'44');
+        oval(c,x,y,1.3,1.3,light);
+      }
+    }
+    c.restore();
+  }
+
+  window.KartArt = { kart, track, rear, prop };
 })();

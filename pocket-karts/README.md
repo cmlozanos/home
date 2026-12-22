@@ -1,8 +1,8 @@
-# Mini Karts 3.0 · Family V2
+# Mini Karts 3.1 · Family V2
 
 [Jugar](https://cmlozanos.github.io/home/pocket-karts/) · [Licencias](THIRD_PARTY.md) · [Pictogramas](READING_ASSETS.md)
 
-Elige un vehículo, un circuito, la modalidad y las ayudas. Las flechas del garaje recorren todas las opciones. La miniatura usa la misma carrocería o los mismos puntos del circuito que la partida. Sigue las marcas amarillas: el indicador verde señala tu kart. El minimapa sitúa al resto de pilotos.
+Elige un vehículo, un circuito, la modalidad y las ayudas. Las flechas del garaje recorren todas las opciones. La miniatura usa la misma carrocería o los mismos puntos del circuito que la partida. Sigue las marcas amarillas: tu kart permanece centrado en la parte inferior, visto desde atrás. El minimapa sitúa al resto de pilotos.
 
 ## Conducción
 
@@ -19,7 +19,7 @@ Letras, Palabras, Matemáticas y Memoria paran la simulación tres veces. La dif
 
 ## Arte, rendimiento y pruebas
 
-Canvas 2D con cámara giratoria, compresión vertical y anticipación. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-3.0.0` es independiente; completar la primera carga con red.
+Canvas 2D con perspectiva trasera, horizonte fijo y sin zoom por velocidad. En carrera se proyectan los bordes de los mismos 120 puntos físicos. Se suaviza el rumbo por el arco corto incluso con movimiento reducido; no hay balanceo de la pantalla. El salto solo eleva al kart. El minimapa permanece orientado al circuito. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-3.1.0` es independiente; completar la primera carga con red.
 
 Desde `pocket-karts/`, `make check` comprueba sintaxis y modelo (96 combinaciones base y 288 competitivas, recuperación, atajos, turbo y recogida). Desde `home/`, con el entorno Playwright existente, `npx --no-install playwright test tests/mini-karts.spec.cjs tests/new-racing.spec.cjs tests/racing-finish.spec.cjs tests/v2/fit.spec.cjs --project=tablet -g pocket-karts`. `?test=1` expone una instantánea de lectura, no permite desbloqueo ni modificar la carrera. Emular no certifica Android físico.
 

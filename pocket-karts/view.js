@@ -6,7 +6,7 @@
   const map = document.getElementById('map').getContext('2d');
   const world = document.createElement('canvas');
   const sprites = new Map();
-  let current = '', heading, zoom, quality = 1, samples = 0, elapsed = 0, fast = 0;
+  let current = '', heading, quality = 1, samples = 0, elapsed = 0, fast = 0;
   let w, h;
   function resize() {
     const viewport = window.visualViewport;
@@ -110,66 +110,181 @@
     }
     map.restore();
   }
-  function racer(r,player,motion) {
-    ctx.save(); ctx.translate(r.x,r.y); ctx.rotate(r.angle+Math.PI/2);
-    const size = player ? 1 : .9;
-    ctx.scale(size,size);
-    ctx.fillStyle='#07152866'; ctx.beginPath(); ctx.ellipse(2,6,18,23,0,0,Math.PI*2); ctx.fill();
-    if (player) {
-      if (r.boosted || (motion && r.speed>40)) {
-        ctx.fillStyle = r.boosted ? '#63f7ff' : '#ffffff50';
-        for(const x of [-11,11]) {
-          ctx.beginPath(); ctx.moveTo(x-3,16); ctx.lineTo(x, r.boosted?46:28); ctx.lineTo(x+3,16); ctx.fill();
+  // Pinhole projection onto a level screen. Only yaw follows the kart; never roll or pitch.
+  const sky = document.createElement('canvas');
+  const props = [], rear = new Map();
+  let sceneKey, markers, scenery;
+  function bitmap(width,height,paint) {
+    const image=document.createElement('canvas');
+    image.width=width; image.height=height;
+    const c=image.getContext('2d'); c.translate(width/2,height); c.scale(2,2);
+    paint(c); return image;
+  }
+  function panorama(s,night,horizon,ground){
+    const key=[w,h,s.track,night].join(':');
+    if(sceneKey===key) return;
+    sceneKey=key;
+    sky.width=w; sky.height=h;
+    const c=sky.getContext('2d'), dusk=night || [5,7].includes(s.track);
+    const warm=[2,4,10].includes(s.track);
+    const mist=dusk?'#9279c1':warm?'#ffd496':'#fff6c7';
+    const air=c.createLinearGradient(0,0,0,horizon);
+    air.addColorStop(0,dusk?'#101939':warm?'#cc685f':'#47b6ed');air.addColorStop(1,mist);
+    c.fillStyle=air;c.fillRect(0,0,w,horizon+1);
+    function disc(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();}
+    if(dusk) for(let i=0;i<72;i++) disc(i*137%w,i*83%horizon,1,'#ffffff99');
+    disc(w*.28,horizon*.55,horizon*.23,'#fff7ca44');
+    disc(w*.28,horizon*.55,horizon*.16,dusk?'#eeecff':'#fff9cc');
+    if(!dusk) for(let i=0;i<6;i++) {
+      const x=w*(i+.4)/6, y=horizon*(.25+.12*(i*7%4));
+      c.fillStyle='#ffffff91';c.beginPath();c.ellipse(x,y,w*.06,5,0,0,Math.PI*2);c.fill();
+      c.beginPath();c.ellipse(x+8,y-4,w*.023,10,0,0,Math.PI*2);c.fill();
+    }
+    for(let layer=0;layer<3;layer++) {
+      c.beginPath(); c.moveTo(0,horizon+1);
+      for(let i=0;i<=40;i++){
+        const x=w*i/40, y=horizon*(.87+layer*.061-(.11-.03*layer)*(Math.cos(i*.85+layer+s.track)+.35*Math.cos(i*2.1)));
+        if(s.track===5 || s.track===10) c.lineTo(x- w/40,y);
+        c.lineTo(x,y);
+      }
+      c.lineTo(w,horizon+1);c.closePath();c.fillStyle=dusk?'#28204c':warm?'#aa4d35':'#216575';c.globalAlpha=.32+.2*layer;c.fill();
+    }
+    c.globalAlpha=1;
+    const grass=c.createLinearGradient(0,horizon,0,h);
+    grass.addColorStop(0,mist);grass.addColorStop(.27,ground);grass.addColorStop(1,night?'#193044':ground);
+    c.fillStyle=grass;c.fillRect(0,horizon,w,h-horizon);
+    markers=[];scenery=[];
+    const points=s.points;
+    points.forEach((p,i)=>{
+      const prev=points[(i+119)%120], next=points[(i+1)%120];
+      const angle=Math.atan2(next.y-prev.y,next.x-prev.x);
+      const nx=-Math.sin(angle), ny=Math.cos(angle);
+      markers.push({x:p.x,y:p.y,nx,ny});
+      if(i%3===0) for(const side of [-1,1]) {
+        const offset=side*(98+(i*17+side*12)%33);
+        const x=p.x+nx*offset,y=p.y+ny*offset;
+        if(Karts.nearest(x,y,points).distance>78) scenery.push({x,y,variant:(i/3+(side+1))%3});
+      }
+    });
+    for(let i=0;i<3;i++) props[i]=bitmap(240,224,c=>KartArt.prop(c,s.track,i,night));
+  }
+  function race(s,night,motion,dt){
+    const horizon=h*(w<h?.34:.285), base=h*(w<h?.73:.81);
+    const scale=Math.min(w*.008,h*.009), back=84;
+    const ground=night?'#284356':Karts.tracks[s.track].ground;
+    panorama(s,night,horizon,ground);
+    ctx.drawImage(sky,0,0);
+    if(heading===undefined) heading=s.angle;
+    const delta=Math.atan2(Math.sin(s.angle-heading),Math.cos(s.angle-heading));
+    const tick=Math.min(dt,.05);
+    const rate=motion?2.1:1.9;
+    heading+=Karts.clamp(delta*(1-Math.exp(-tick*(motion?5.8:4.8))),-rate*tick,rate*tick);
+    const cos=Math.cos(heading), sin=Math.sin(heading);
+    function camera(x,y){
+      const dx=x-s.x,dy=y-s.y;
+      return {side:dy*cos-dx*sin,depth:back+dx*cos+dy*sin};
+    }
+    function project(p){
+      const k=back/p.depth;
+      return {x:w/2+p.side*k*scale,y:horizon+(base-horizon)*k,k:k*scale};
+    }
+    // Clip road polygons in camera space before dividing by depth.
+    const near=back*(base-horizon)/(h-horizon+3);
+    function patch(points,color){
+      ctx.beginPath();let prev=points[points.length-1];
+      for(const p of points){
+        if((prev.depth<near)!==(p.depth<near)){
+          const t=(near-prev.depth)/(p.depth-prev.depth);
+          const edge=project({side:prev.side+(p.side-prev.side)*t,depth:near});
+          ctx.lineTo(edge.x,edge.y);
         }
+        if(p.depth>=near){const q=project(p);ctx.lineTo(q.x,q.y);}
+        prev=p;
       }
-      ctx.fillStyle='#deff55'; ctx.strokeStyle='#142d43'; ctx.lineWidth=1.8;
-      ctx.beginPath(); ctx.moveTo(0,-26); ctx.lineTo(-8,-38); ctx.lineTo(8,-38); ctx.closePath();ctx.fill();ctx.stroke();
-      if(r.jump) ctx.scale(1+r.jump*.32,1+r.jump*.32);
+      ctx.closePath();ctx.fillStyle=color;ctx.fill();
     }
-    ctx.drawImage(sprite(r.car),-17,-21.25,34,42.5);ctx.restore();
+    const rows=markers.map(p=>{
+      const mid=camera(p.x,p.y), side=p.ny*cos-p.nx*sin, depth=p.nx*cos+p.ny*sin;
+      return {mid,at:n=>({side:mid.side+n*side,depth:mid.depth+n*depth})};
+    });
+    const sections=[];
+    for(let i=0;i<120;i++){
+      const a=rows[i],b=rows[(i+1)%120],z=(a.mid.depth+b.mid.depth)/2;
+      if(z<near-75 || z>520 || Math.abs(a.mid.side)>w*z/(2*scale*back)+110)continue;
+      sections.push({a,b,z,i});
+    }
+    sections.sort((a,b)=>b.z-a.z);
+    const curb=['#e14252','#009dad','#db5540','#3188d3','#f96b25','#d842d1','#a02d49','#8a58e6','#fc77b3','#d69626','#f09e23','#e93946'][s.track];
+    for(const {a,b,i,z} of sections){
+      // Overlap adjacent strips by a fraction of a pixel to prevent bright seams.
+      function back(n){
+        const p=a.at(n), q=b.at(n);
+        return {side:p.side+(p.side-q.side)*.035,depth:p.depth+(p.depth-q.depth)*.035};
+      }
+      const band=(l,r,color)=>patch([back(l),back(r),b.at(r),b.at(l)],color);
+      band(-65,65,night?'#514866':Karts.tracks[s.track].edge);
+      band(-47,47,i%2?curb:'#fff6df');
+      band(-40,40,'#203045');
+      band(-39,39,night?'#354058':s.track===3?'#7396ac':'#536173');
+      band(-29,29,night?'#30384e':'#4b596b');
+      if(i%2===0) band(-.65,.65,'#ffffff61');
+      if(i%10===5 && z<290){
+        const arrow=(l,r)=>({side:a.at(l).side*(1-r)+b.at(l).side*r,depth:a.at(l).depth*(1-r)+b.at(l).depth*r});
+        patch([arrow(-9,.1),arrow(0,.84),arrow(9,.1),arrow(9,.48),arrow(0,1.22),arrow(-9,.48)],'#ffdb61');
+      }
+      if((s.track===10&&i>=24&&i<32)||(s.track===7&&i>=50&&i<60))band(-33,33,i%2?'#ace9ef':'#dfff84');
+      if(i===0) for(let j=0;j<12;j++)band(-39+j*6.5,-32.5+j*6.5,j%2?'#fff':'#172539');
+    }
+    const fog=ctx.createLinearGradient(0,horizon,0,horizon+(base-horizon)*.36);
+    fog.addColorStop(0,night?'#665881':'#e2eddc');fog.addColorStop(1,'#e2eddc00');
+    ctx.fillStyle=fog;ctx.fillRect(0,horizon,w,(base-horizon)*.36);
+    const items=[];
+    function add(p,kind){
+      const rel=camera(p.x,p.y);
+      if(rel.depth<near || rel.depth>510)return;
+      const q=project(rel);
+      if(q.x< -50*q.k || q.x>w+50*q.k)return;
+      items.push({p,kind,q});
+    }
+    for(const p of scenery)add(p,'prop');
+    for(const r of s.rivals)if(!r.finished)add(r,'kart');
+    for(const star of s.pickups)if(!star.taken)add(star,'star');
+    items.sort((a,b)=>a.q.y-b.q.y);add(s,'kart');
+    for(const {p,kind,q} of items){
+      // The local driver is the visual anchor: fade passing traffic behind the seat.
+      if(kind==='kart' && p!==s && q.y>base+scale*15)continue;
+      ctx.save();ctx.translate(q.x,q.y);ctx.scale(q.k,q.k);
+      if(kind==='prop')ctx.drawImage(props[p.variant],-30,-56,60,56);
+      if(kind==='star'){
+        ctx.beginPath();for(let j=0;j<10;j++){
+          const theta=j*Math.PI/5-Math.PI/2,r=j%2?3:7;
+          ctx.lineTo(Math.cos(theta)*r,Math.sin(theta)*r-9);
+        }
+        ctx.closePath();ctx.fillStyle='#ffdf49';ctx.fill();ctx.strokeStyle='#874407';ctx.lineWidth=.8;ctx.stroke();
+      }
+      if(kind==='kart'){
+        if(p!==s && q.y>base)ctx.globalAlpha=Math.max(0,1-(q.y-base)/(scale*15));
+        if(!rear.has(p.car))rear.set(p.car,bitmap(216,176,c=>KartArt.rear(c,p.car)));
+        ctx.fillStyle='#07162577';ctx.beginPath();ctx.ellipse(0,-1,15,3,0,0,Math.PI*2);ctx.fill();
+        if(p.jump)ctx.translate(0,-9*p.jump);
+        if(p===s && motion)ctx.transform(1,0,-.22*Math.sin(delta),1,0,0);
+        ctx.drawImage(rear.get(p.car),-16,-26,32,26);
+        if(p.boosted){ctx.fillStyle='#5bfaff';for(const x of [-7,7]){ctx.beginPath();ctx.moveTo(x-2,-4);ctx.lineTo(x,4);ctx.lineTo(x+2,-4);ctx.fill();}}
+      }
+      ctx.restore();
+    }
+    minimap(s);
   }
-  function draw(s,active,night,motion,font,dt) {
-    if(!w) resize();
-    if(active) sample(dt);
-    bake(s,night,font);
+  function draw(s,active,night,motion,font,dt){
+    if(!w)resize();
+    if(active)sample(dt);
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-    ctx.fillStyle=night?'#12273c':Karts.tracks[s.track].ground; ctx.fillRect(0,0,w,h);
-    ctx.save();
-    if(!active) {
-      const z=Math.max(w/1000,h/800);
-      ctx.translate(w/2,h/2);ctx.rotate(-.15);ctx.scale(z,z);
-    } else {
-      const ahead=s.points[(Karts.nearest(s.x,s.y,s.points).index+6)%120];
-      const bend=Math.atan2(ahead.y-s.y,ahead.x-s.x)-s.angle;
-      const target=s.angle+Math.PI/2+.2*Math.sin(bend);
-      if(heading===undefined) heading=target;
-      const delta=target-heading;
-      heading+=Math.atan2(Math.sin(delta),Math.cos(delta))*(motion?1-Math.exp(-dt*8):1);
-      const span=motion?340+Math.min(95,s.speed*.5):385;
-      const scale=Math.max(1.05,Math.min(2.7,Math.min(w,h*1.25)/span));
-      zoom=zoom===undefined?scale:zoom+(scale-zoom)*(1-Math.exp(-dt*5));
-      ctx.translate(w/2,h*.61);ctx.scale(zoom,zoom*.82);ctx.rotate(-heading);ctx.translate(-s.x,-s.y);
-    }
-    ctx.drawImage(world,-600,-480,1200,960);
-    if(active) {
-      // Do not leave a clipped billboard beside the controls on a tight camera.
-      const origin = ctx.getTransform();
-      const roomX = 88*zoom*quality, roomY = 23*zoom*quality;
-      if(font && origin.e>roomX && origin.e<canvas.width-roomX &&
-          origin.f>roomY+80*quality && origin.f<canvas.height-roomY-100*quality){
-        ctx.save();ctx.rotate(heading);ctx.fillStyle='#173444';ctx.fillRect(-85,-22,170,44);
-        ctx.font=font;ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Mini karts',0,6);ctx.restore();
-      }
-      for(const star of s.pickups) if(!star.taken) {
-        ctx.save();ctx.translate(star.x,star.y);ctx.rotate(heading);ctx.beginPath();
-        for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?5:11;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
-        ctx.closePath();ctx.fillStyle='#ffe457';ctx.strokeStyle='#8b4400';ctx.lineWidth=1.6;ctx.fill();ctx.stroke();ctx.restore();
-      }
-      for(const r of s.rivals) if(!r.finished) racer(r,false,motion);
-      racer(s,true,motion);minimap(s);
-    }
-    ctx.restore();
+    if(active){race(s,night,motion,dt);return;}
+    bake(s,night,font);
+    const z=Math.max(w/1000,h/800);
+    ctx.save();ctx.translate(w/2,h/2);ctx.rotate(-.15);ctx.scale(z,z);
+    ctx.drawImage(world,-600,-480,1200,960);ctx.restore();
   }
-  function reset(){heading=zoom=undefined;elapsed=samples=fast=0;}
-  window.KartView={preview,draw,reset,resize(){resize();current='';reset();}};
+  function reset(){heading=undefined;elapsed=samples=fast=0;}
+  window.KartView={preview,draw,reset,resize(){resize();current='';sceneKey='';}};
 })();
