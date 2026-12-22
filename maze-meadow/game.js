@@ -65,15 +65,16 @@
     var shell = document.querySelector('family-v2-shell');
     if (shell && shell.shadowRoot) shell.shadowRoot.querySelector('dialog').close();
   }, true);
-  function closeMenu() {
+  function closeMenu(focusTarget) {
     document.getElementById('game-menu').hidden = true; menuPaused = false; syncPause();
+    if (focusTarget) { focusTarget.focus(); return; }
     var shell = document.querySelector('family-v2-shell'); if (shell) shell.shadowRoot.querySelector('#home').focus();
   }
   function openMenu() {
     menuPaused = true; syncPause();
     document.getElementById('game-menu').hidden = false; document.getElementById('menu-continue').focus();
   }
-  document.getElementById('menu-continue').addEventListener('click', closeMenu);
+  document.getElementById('menu-continue').addEventListener('click', function () { closeMenu(canvas); });
   document.querySelectorAll('[data-menu-level]').forEach(function (button) {
     button.addEventListener('click', function () {
       closeMenu();

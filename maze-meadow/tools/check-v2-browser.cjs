@@ -48,6 +48,27 @@ async function solve(page) {
     }
   }
 }
+async function checkContinue(page) {
+  const home = page.locator('family-v2-shell #home');
+  for (const touch of [false, true]) {
+    const state = await page.evaluate(() => __meadow.read());
+    const direction = [-state.size, 1, state.size, -1].indexOf(state.path[1] - state.position);
+    const key = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'][direction];
+    if (touch) await home.tap();
+    else await home.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-continue');
+    await page.keyboard.press(key);
+    assert.equal(await page.evaluate(() => __meadow.read().position), state.position, 'menu pauses movement');
+    if (touch) await page.locator('#menu-continue').tap();
+    else await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#game-menu').isVisible(), false);
+    assert.equal(await page.evaluate(() => __meadow.read().position), state.position);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'maze');
+    if (touch) await page.locator('[data-direction="' + direction + '"]').tap();
+    else await page.keyboard.press(key);
+    assert.equal(await page.evaluate(() => __meadow.read().position), state.path[1], 'first move after Continue');
+  }
+}
 (async()=>{
   const browser=await (process.env.BROWSER==='webkit'?webkit:chromium).launch(process.env.CHROME95_PATH?{executablePath:process.env.CHROME95_PATH}:{});
   try {
@@ -95,6 +116,7 @@ async function solve(page) {
         await solve(page);await page.locator('.action-buttons #reset').evaluate(n=>n.click());await page.waitForTimeout(350);assert.equal(await page.locator('#win').isVisible(),false);assert.equal(await page.evaluate(()=>__meadow.read().won),false);
         await page.locator('#new-maze').click();assert.equal(await page.evaluate(()=>__meadow.read().round),original.round+1);
       }
+      if (slug === 'maze-meadow') await checkContinue(page);
       // Real gameplay and score on the smallest/large difficulty selected above.
       const before=await page.evaluate(()=>FamilyV2.read().points);
       if(slug==='little-atelier') {
