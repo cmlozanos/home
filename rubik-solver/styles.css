@@ -1000,6 +1000,10 @@ code {
   filter: saturate(1.08);
 }
 
+/* Only outward stickers receive taps; the stage still handles dragging. */
+#cube3d, #cube3d .editor-cubie, #cube3d .cubie-wall { pointer-events: none; }
+#cube3d .editor-cubie-sticker { pointer-events: auto; backface-visibility: hidden; }
+
 .cubie-side-F { transform: translateZ(var(--piece-half)); }
 .cubie-side-B { transform: rotateY(180deg) translateZ(var(--piece-half)); }
 .cubie-side-R { transform: rotateY(90deg) translateZ(var(--piece-half)); }
@@ -1019,6 +1023,7 @@ code {
 }
 
 .current-step {
+  color: #fff;
   min-height: 7rem;
   padding: 1rem;
   background: rgba(15, 23, 42, 0.75);
@@ -1027,7 +1032,7 @@ code {
 }
 
 .current-step .step-number {
-  color: var(--muted);
+  color: inherit;
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -1270,7 +1275,11 @@ html.family-v2{--bg:var(--family-page);--panel:var(--family-panel);--text:var(--
 .family-v2 .references-panel{padding:2px 8px}.family-v2 .references-panel summary{font-size:10px;line-height:26px;min-height:26px}
 @media(max-height:500px) and (orientation:landscape){.family-v2 .cube-stage{--cube-size:62px;min-height:103px}.family-v2 .cube-viewer .section-heading{margin:0}.family-v2 .viewer-help{display:none}.family-v2 .orientation-alert{display:none}.family-v2 .section-heading{margin-bottom:0}.family-v2 .cube-viewer .view-controls{display:flex;flex-wrap:wrap}.family-v2 .cube-viewer .view-controls .btn{flex-basis:40%}.family-v2 .cube-viewer{grid-template-columns:1fr 1fr}.family-v2 .mobile-paint-tray{margin:3px 0}.family-v2 .references-panel summary{line-height:22px;min-height:22px}}
 .family-v2 .orientation-alert{display:block}
-@media(max-height:500px) and (orientation:landscape){.family-v2 .row>.col-12:first-child>.card-panel{display:grid;grid-template-columns:1fr 1fr;gap:4px}.family-v2 .row>.col-12:first-child>.card-panel>.section-heading{grid-column:2;grid-row:1;align-self:center}.family-v2 .mode-grid{grid-column:1;grid-row:1}.family-v2 #manualInputPanel,.family-v2 #cameraInputPanel{grid-column:1/-1}.family-v2 .mode-icon{display:none}.family-v2 .mode-card{padding:4px}.family-v2 .mode-card strong{font-size:9px}.family-v2 .mode-card{min-height:44px}}
+@media(max-height:500px) and (orientation:landscape), (min-width:960px) and (min-height:521px) and (max-height:680px){.family-v2 .row>.col-12:first-child>.card-panel{display:grid;grid-template-columns:1fr 1fr;gap:4px}.family-v2 .row>.col-12:first-child>.card-panel>.section-heading{grid-column:2;grid-row:1;align-self:center}.family-v2 .mode-grid{grid-column:1;grid-row:1}.family-v2 #manualInputPanel,.family-v2 #cameraInputPanel{grid-column:1/-1}}
+@media(max-height:500px) and (orientation:landscape){.family-v2 .mode-icon{display:none}.family-v2 .mode-card{padding:4px}.family-v2 .mode-card strong{font-size:9px}.family-v2 .mode-card{min-height:44px}}
+@media(min-width:768px) and (min-height:521px){
+  .family-v2 .cube-viewer .cube-stage{--cube-size:clamp(140px,min(20vw,22vh),180px)}
+}
 .family-v2 .help-panel{background:var(--family-panel);color:var(--family-ink)}
 
 /* Native typography is the same linked school face, including UA form defaults. */

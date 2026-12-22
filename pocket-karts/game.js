@@ -17,6 +17,7 @@
   var K = Karts, $ = function (id) { return document.getElementById(id); }, canvas = $('circuit'), ctx = canvas.getContext('2d');
   var selectedTrack = 0, selectedCar = 0, s = K.make(0, 0), input = { assist: true }, running = false, paused = false, blocked = true, familyPaused = false, gate, audio, sound = false, last = 0, accumulator = 0, shown = false, pointerKeys = {}, keyboardKeys = {};
   var w = 800, h = 600, zoom = 1, cx = 0, cy = 0, skid = [];
+  var sceneFontReady = false;
   function sceneFont(size) {
     return size + 'px "' + (window.FamilyV2 && FamilyV2.fontFamily || 'Family School') + '", cursive';
   }
@@ -92,7 +93,11 @@
     path(); ctx.strokeStyle = night ? '#b8ccbe' : '#e9e6cb'; ctx.lineWidth = 88; ctx.stroke();
     path(); ctx.strokeStyle = night ? '#33434f' : t.road; ctx.lineWidth = 84; ctx.stroke();
     path(); ctx.strokeStyle = '#122b3320'; ctx.lineWidth = 33; ctx.stroke();
-    ctx.font = sceneFont(22); ctx.textAlign = 'center'; ctx.fillStyle = '#f1efd599'; ctx.fillText(K.tracks[s.track].icon, 0, -20); ctx.font = sceneFont(17); ctx.fillText('Mini karts', 0, 15);
+    ctx.font = sceneFont(22); ctx.textAlign = 'center'; ctx.fillStyle = '#f1efd599'; ctx.fillText(K.tracks[s.track].icon, 0, -20);
+    if (sceneFontReady) {
+      ctx.fillStyle = '#173444'; ctx.fillRect(-66, -3, 132, 26);
+      ctx.font = sceneFont(17); ctx.fillStyle = '#fff'; ctx.fillText('Mini karts', 0, 15);
+    }
     var start = s.points[0], nextPoint = s.points[1], a = Math.atan2(nextPoint.y - start.y, nextPoint.x - start.x);
     ctx.save(); ctx.translate(start.x, start.y); ctx.rotate(a); for (var row = 0; row < 2; row++) for (var col = 0; col < 10; col++) { ctx.fillStyle = (row + col) % 2 ? '#213c40' : '#fff1d2'; ctx.fillRect(row * 8 - 8, col * 9 - 45, 8, 9); } ctx.restore();
     ctx.lineWidth = 2; ctx.strokeStyle = '#253a3a55'; (decorativeMotion() ? skid : []).forEach(function (p) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + Math.cos(p.angle) * 9, p.y + Math.sin(p.angle) * 9); ctx.stroke(); });
@@ -107,7 +112,11 @@
     $('laps').textContent = '🏁 ' + (s.laps > 0 ? '✓' : '○') + ' ' + (s.laps > 1 ? '✓' : '○'); draw();
   }
   document.addEventListener('DOMContentLoaded', function () {
-    if (window.FamilyV2 && FamilyV2.fontReady) FamilyV2.fontReady.then(function () { draw(); });
+    var ready = window.FamilyV2 && FamilyV2.fontReady;
+    if (!ready && document.fonts) ready = document.fonts.load(sceneFont(17));
+    function showLabel() { sceneFontReady = true; draw(); }
+    if (ready) ready.then(showLabel, showLabel);
+    else showLabel();
   });
   addEventListener('familyv2:appearance', function () { draw(); });
   // Family overlays are a separate pause reason: never clear a gate or manual pause.

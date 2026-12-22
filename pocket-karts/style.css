@@ -38,4 +38,5 @@ html.family-v2 .card p { color:var(--family-ink); }
 html.family-v2 button,html.family-v2 .button,html.family-v2 .icon-button { background:var(--family-button); color:var(--family-ink); }
 html.family-v2 button.selected { outline:2px solid var(--family-ink); outline-offset:-2px; }
 #hud { top:76px; }
+#hud #laps { color:#fff; background:#214843; }
 @media(max-height:540px) { header { top:0; } #hud { top:64px; } .veil { top:60px; height:calc(var(--family-height,100vh) - 60px); } }
