@@ -1,4 +1,4 @@
-# Mini Karts 3.2 · Family V2
+# Mini Karts 3.2.1 · Family V2
 
 [Jugar](https://cmlozanos.github.io/home/pocket-karts/) · [Licencias](THIRD_PARTY.md) · [Pictogramas](READING_ASSETS.md)
 
@@ -13,7 +13,7 @@ Elige un vehículo, un circuito, la modalidad y las ayudas. Las flechas del gara
 
 ## Dirección y velocidad
 
-El aro muestra la dirección aplicada, incluidas las correcciones de Aprendiz. En Experto se puede girar el volante parado sin que rote el kart. La dirección tiene recorrido progresivo, y al retroceder se invierte el giro. Mantén Freno hasta detenerte para pasar a marcha atrás. La salida del turbo conserva inercia. Los neumáticos traseros se animan según el avance longitudinal con signo; las luces indican frenado y el deslizamiento lateral se ve en las curvas. Las estelas se desactivan con movimiento reducido. El motor varía con velocidad y carga solo si se activa el sonido en Adultos.
+El aro muestra la dirección aplicada, incluidas las correcciones de Aprendiz. En Experto se puede girar el volante parado sin que rote el kart. La dirección tiene recorrido progresivo, y al retroceder se invierte el giro. Mantén Freno hasta detenerte para pasar a marcha atrás. La salida del turbo conserva inercia. Los neumáticos traseros se animan según el avance longitudinal con signo; las luces indican frenado y el humo sigue el deslizamiento sin deformar el kart ni al piloto. Las estelas se desactivan con movimiento reducido. El motor varía con velocidad y carga solo si se activa el sonido en Adultos.
 
 Modelo arcade de bicicleta con distancia entre ejes, límite de giro por adherencia y relajación lateral a paso fijo. No es un simulador de neumáticos calibrado con un kart real. El velocímetro representa la escala del juego. Los rivales siguen trazadas guiadas, no el modelo completo del jugador.
 
@@ -25,7 +25,7 @@ Letras, Palabras, Matemáticas y Memoria paran la simulación tres veces. La dif
 
 ## Arte, rendimiento y pruebas
 
-Canvas 2D con perspectiva trasera, horizonte fijo y sin zoom por velocidad. En carrera se proyectan los bordes de los mismos 120 puntos físicos. Se suaviza el rumbo por el arco corto incluso con movimiento reducido; no hay balanceo de la pantalla. El salto solo eleva al kart. El minimapa permanece orientado al circuito. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-3.2.0` es independiente; completar la primera carga con red.
+Canvas 2D con perspectiva trasera, horizonte fijo y sin zoom por velocidad. En carrera se proyectan los bordes de los mismos 120 puntos físicos. Se suaviza el rumbo por el arco corto incluso con movimiento reducido; no hay balanceo de la pantalla. El salto solo eleva al kart. El minimapa permanece orientado al circuito. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-3.2.1` es independiente; completar la primera carga con red.
 
 Desde `pocket-karts/`, `make check` comprueba sintaxis y modelo (96 combinaciones base y 288 competitivas, recuperación, atajos, turbo y recogida). Desde `home/`, con el entorno Playwright existente, `npx --no-install playwright test tests/mini-karts.spec.cjs tests/new-racing.spec.cjs tests/racing-finish.spec.cjs tests/v2/fit.spec.cjs --project=tablet -g pocket-karts`. `?test=1` expone una instantánea de lectura, no permite desbloqueo ni modificar la carrera. Emular no certifica Android físico.
 

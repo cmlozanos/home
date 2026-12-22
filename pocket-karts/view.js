@@ -330,15 +330,13 @@
         if(!rear.has(p.car))rear.set(p.car,bitmap(216,176,c=>KartArt.rear(c,p.car)));
         ctx.fillStyle='#07162577';ctx.beginPath();ctx.ellipse(0,-1,15,3,0,0,Math.PI*2);ctx.fill();
         if(p.jump)ctx.translate(0,-9*p.jump);
-        if(p===s && motion){
-          const lean=Karts.clamp((p.slip || 0)/230,-.15,.15);
-          ctx.transform(1,0,lean-.16*Math.sin(delta),1,0,0);
-          if(p.drifts && !p.jump){
-            ctx.fillStyle='#eef6ff66';
-            for(let i=0;i<8;i++){
-              const t=(i*.37+p.time*2.5)%1;
-              ctx.beginPath();ctx.arc((i%2?11:-11)+lean*t*60,t*13,1+3*t,0,Math.PI*2);ctx.fill();
-            }
+        // Slip moves the smoke, never the rigid kart, driver or tyres.
+        if(p===s && motion && p.drifts && !p.jump){
+          const drift=Karts.clamp(p.slip/230,-.15,.15);
+          ctx.fillStyle='#eef6ff66';
+          for(let i=0;i<8;i++){
+            const t=(i*.37+p.time*2.5)%1;
+            ctx.beginPath();ctx.arc((i%2?11:-11)+drift*t*60,t*13,1+3*t,0,Math.PI*2);ctx.fill();
           }
         }
         ctx.drawImage(rear.get(p.car),-16,-26,32,26);
