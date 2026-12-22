@@ -69,6 +69,8 @@
       touch.angle=point.angle;
       touch.drag=point.center;
     }
+    // A complete tap can land between two animation frames on a slow tablet.
+    if(level===0) s.idle=0;
     touches.set(e.pointerId,touch);syncInput();
     try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_){}
   }
@@ -96,7 +98,11 @@
   addEventListener('keydown',e=>{
     if(!allowed() || !running || e.composedPath()[0].closest?.('input,select,dialog,textarea') || e.composedPath().includes(document.querySelector('family-v2-shell'))) return;
     if(e.key==='Escape' && !e.repeat) $('pause').click();
-    if(keyMap[e.key] && !paused){e.preventDefault();keys.add(e.key);syncInput();}
+    if(keyMap[e.key] && !paused){
+      e.preventDefault();
+      if(level===0) s.idle=0;
+      keys.add(e.key);syncInput();
+    }
   });
   addEventListener('keyup',e=>{if(keys.delete(e.key)) syncInput();});
   addEventListener('blur',clearInput);
@@ -156,6 +162,7 @@
     $('index').textContent=`${selectedTrack+1} / ${K.tracks.length}`;
     $('course').textContent=K.tracks[selectedTrack].name;
     $('mission').textContent=mode==='time' && Number.isFinite(best()) ? `Récord: ${best().toFixed(2)} s` : modes[mode][1];
+    if(level===0 && mode==='quick') $('mission').textContent='Acelera solo. Gira y usa el turbo.';
     draw();
   }
   for(const dir of [-1,1]){
@@ -259,7 +266,7 @@
     if(countdown<=0)paintWheel(s.steering || 0);
     const charge=Math.round(s.turbo*100)+'%';
     if(turbo.style.getPropertyValue('--charge')!==charge) turbo.style.setProperty('--charge',charge);
-    text('signal',countdown>0?'🔴'.repeat(Math.ceil(countdown*2)):s.time<.55?'🟢 ¡Ya!':s.idle>2?'Gira o pulsa Gas':s.drafting?'Rebufo':s.offroad?'Vuelve a pista':s.drifts?'¡Derrape!':'');
+    text('signal',countdown>0?'🔴'.repeat(Math.ceil(countdown*2)):s.time<.55?'🟢 ¡Ya!':s.idle>K.learnerTimeout-2?'Gira o toca Gas':s.drafting?'Rebufo':s.offroad?'Vuelve a pista':s.drifts?'¡Derrape!':'');
   }
   function frame(now){
     requestAnimationFrame(frame);

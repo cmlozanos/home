@@ -156,3 +156,17 @@ test('pocket-karts: engine requires opt-in and stops on pause',async({page})=>{
   await page.click('#pause');
   await expect.poll(()=>page.evaluate(()=>engines)).toBe(0);
 });
+
+test('pocket-karts: learner keeps moving between taps and resumes after inactivity',async({page})=>{
+  await page.goto('pocket-karts/?test=1');
+  await page.click('#play');
+  const read=()=>page.evaluate(()=>window.__karts);
+  await expect.poll(async()=> (await read()).time,{timeout:9000}).toBeGreaterThan(4);
+  expect((await read()).speed).toBeGreaterThan(65);
+  await expect(page.locator('#signal')).not.toHaveText('Gira o toca Gas');
+  await expect(page.locator('#signal')).toHaveText('Gira o toca Gas');
+  await expect.poll(async()=> (await read()).speed,{timeout:7000}).toBeLessThan(5);
+  await page.locator('[data-input=throttle]').tap();
+  await expect.poll(async()=> (await read()).speed).toBeGreaterThan(60);
+  await page.click('#pause');await page.click('#garage');
+});

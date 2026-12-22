@@ -136,6 +136,7 @@
     s.speed = Math.hypot(s.vx, s.vy);
     if (s.laps >= 2 && s.mode !== 'free') s.finished = true;
   }
+  const learnerTimeout = 8;
   function race(t, c, level, mode) {
     var s = make(t, c);
     s.mode = mode; s.level = level; s.rivals = []; s.rank = 1;
@@ -148,12 +149,14 @@
       }
     }
     if (mode === 'quick' || mode === 'cup') {
+      // Give the first circuits more room for mistakes, then build up to the Grand Prix.
+      var fieldPace = level === 0 ? 132 + 14*t/(tracks.length-1) : level === 1 ? 144 : 165;
       for (var i = 0; i < 5; i++) {
         var r = make(t, (c + i + 1) % cars.length);
         r.points = s.points;
         r.lane = i % 2 ? -23 : 23;
         r.position = -2 - 4 * Math.floor(i / 2);
-        r.pace = [134, 144, 165][level] - i*5 + (cars[r.car].speed - 155)*.15;
+        r.pace = fieldPace - i*5 + (cars[r.car].speed - 155)*.15;
         placeRival(r); s.rivals.push(r);
       }
     }
@@ -201,8 +204,9 @@
       var dx = r.x-s.x, dy = r.y-s.y, front = dx*cos+dy*sin, side = dy*cos-dx*sin;
       if (s.speed > 35 && front > 32 && front < 118 && Math.abs(side)<26 && Math.cos(r.angle-s.angle)>.7) s.drafting = true;
       if (Math.abs(front)<32 && Math.abs(side)<23 && !s.hitCooldown && !s.jump) {
-        var impulse = side < 0 ? 44 : -44;
-        s.vx = s.vx*.9 - impulse*sin; s.vy = s.vy*.9 + impulse*cos;
+        var impulse = (side < 0 ? 1 : -1)*(s.level === 0 ? 18 : 44);
+        var retain = s.level === 0 ? .98 : .9;
+        s.vx = s.vx*retain - impulse*sin; s.vy = s.vy*retain + impulse*cos;
         s.hits++; s.hitCooldown = .6;
       }
     }
@@ -221,14 +225,17 @@
     var limit = cars[s.car].speed;
     var n = auto || s.track === 7 || s.track === 10 ? nearest(s.x,s.y,s.points) : null;
     if (auto) {
-      s.idle = manual || input.brake || input.throttle ? 0 : s.idle + dt;
+      // Let children lift their fingers to find the next control.
+      s.idle = manual || input.brake || input.throttle || input.turbo || input.drift ? 0 : s.idle + dt;
       var aim = s.points[(n.index+5)%120];
       var error = Math.atan2(aim.y-s.y,aim.x-s.x)-s.angle;
       error = Math.atan2(Math.sin(error),Math.cos(error));
-      steer = clamp(error*3.5 + .55*manual,-1,1);
+      // Preserve steering authority near the centre; protect the outside edge.
+      var influence = .35 * clamp(1-n.distance/35, 0, 1);
+      steer = clamp(error*3.5 + influence*manual,-1,1);
       // Coast to a stop without input; steer back to the ribbon at low speed.
-      limit = Math.min(limit, 136 - Math.min(85, Math.abs(error)*76 + n.distance));
-      if (s.idle > 2 && n.distance < 30) { throttle = false; limit = Math.max(0, s.speed-110*dt); }
+      limit = Math.min(limit, 142 - Math.min(85, Math.abs(error)*68 + n.distance*.8));
+      if (s.idle > learnerTimeout && n.distance < 30) { throttle = false; limit = Math.max(0, s.speed-110*dt); }
     }
     s.drifts = (!!input.drift || (auto && Math.abs(manual)>.8)) && Math.abs(manual)>.1 && s.speed>55 && !s.offroad && !s.jump;
     if (s.drifts) s.driftScore += dt*s.speed*Math.abs(steer);
@@ -238,7 +245,7 @@
     else if (!input.turbo) s.turbo = Math.min(1, s.turbo + recharge*dt);
     // Learner braking still limits corner entry under boost. Track strips and
     // drafting remain useful even at the assisted cruise speed.
-    if (s.boosted) limit = auto ? Math.min(144, limit*1.32) : limit*1.32;
+    if (s.boosted) limit = auto ? Math.min(156, limit*1.28) : limit*1.32;
     if (s.track === 10 && n.index >= 24 && n.index < 32) limit *= 1.15;
     if (s.drafting) limit *= 1.08;
     step(s, { throttle: throttle, brake: input.brake, steer: steer }, dt, limit);
@@ -257,5 +264,5 @@
     }
     return s;
   }
-  root.Karts = { race: race, tick: tick, tracks: tracks, cars: cars, course: course, make: make, step: step, nearest: nearest, clamp: clamp };
+  root.Karts = { learnerTimeout: learnerTimeout, race: race, tick: tick, tracks: tracks, cars: cars, course: course, make: make, step: step, nearest: nearest, clamp: clamp };
 })(typeof window === 'undefined' ? globalThis : window);

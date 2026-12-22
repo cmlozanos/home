@@ -160,3 +160,25 @@ function fullLockYaw(track) {
 }
 const dryYaw = fullLockYaw(0);
 assert(dryYaw > 0 && dryYaw < 150*Math.tan(.52)/24 && fullLockYaw(3) < dryYaw);
+
+// Short presses and late, occasionally wrong, turns rather than a perfect racing line.
+const learnerHands = {
+  taps: i => ({throttle:i%480<42}),
+  corrections: i => ({throttle:i%480<40, steer:i%480<90 ? (i%960<90 ? -1 : 1) : 0}),
+  turboOnly: i => ({turbo:i%480<90}),
+  missedBrake: i => ({throttle:i%480<40, brake:i>500 && i<620})
+};
+for(const [profile,controls] of Object.entries(learnerHands)) {
+  let firsts=0, finishes=0;
+  for(let t=0;t<K.tracks.length;t++) {
+    const state=K.race(t,0,0,'quick');
+    let i=0;
+    run(state,40,()=>controls(i++));
+    assert(state.finished && state.gates===24,`${profile}: stranded on track ${t}`);
+    finishes++;
+    if(state.rank===1)firsts++;
+    if(t===0)assert.equal(state.rank,1,`${profile}: first track should be forgiving`);
+  }
+  if(profile==='taps'||profile==='corrections')assert(firsts>=6,profile);
+  console.log('Learner',profile,{firsts,finishes});
+}
