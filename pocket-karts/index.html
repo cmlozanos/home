@@ -1,7 +1,40 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#214f49"><meta name="apple-mobile-web-app-capable" content="yes"><title>Mini Karts</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="style.css?v=2.0.0-fit5"><link rel="stylesheet" href="family-v2/family.css?v=2.0.0"></head><body><canvas id="circuit" aria-label="Circuito de karts visto desde arriba"></canvas>
-<header><span data-family-slot></span><button id="sound" data-family-setting aria-label="Activar sonido" aria-pressed="false">🔇</button><button id="pause" aria-label="Pausar">Ⅱ</button></header>
-<div id="hud" hidden><span id="laps" aria-label="Vueltas">🏁 ○ ○</span></div>
-<div id="menu" class="veil"><section class="card"><h1>Mini <em>Karts</em></h1><div id="cars" class="options" role="group" aria-label="Elige kart"></div><div id="tracks" class="options" role="group" aria-label="Elige circuito"></div><div class="menu-bottom"><button id="assist" data-family-setting class="assist" aria-label="Aceleración suave automática activada" aria-pressed="true">🤝 ✓</button><button id="play" class="play" aria-label="Jugar">▶</button><button id="help" data-family-setting class="assist" aria-label="Cómo jugar">?</button></div><p id="guide" hidden>← → gira · ↑ acelera · ↓ frena y retrocede<br>Sigue ➜ y completa dos vueltas. 🤝 acelera suave.</p><a href="THIRD_PARTY.md" class="credits">Créditos</a></section></div>
-<div id="result" class="veil" hidden><section class="card"><div id="result-icon" class="celebration">🏆</div><h2 id="result-title">¡Meta!</h2><p id="result-stats"></p><div class="options"><button id="garage" aria-label="Elegir kart y circuito">🚘</button><button id="retry" aria-label="Repetir carrera">↻</button><button id="next" class="primary" aria-label="Siguiente circuito">▶</button></div></section></div>
-<nav id="controls" hidden aria-label="Conducir"><div><button data-input="left" aria-label="Girar izquierda">◀</button><button data-input="right" aria-label="Girar derecha">▶</button></div><div><button data-input="brake" aria-label="Frenar y retroceder">▰</button><button data-input="throttle" class="accelerate" aria-label="Acelerar">↑</button></div></nav>
-<script src="learning-profile.js?v=20260928-4"></script><script src="reading-words.js?v=20260928-1"></script><script src="learning-gate.js?v=20260928-4"></script><script src="core.js?v=2.0.0"></script><script src="game.js?v=2.0.0-fit5"></script><script defer src="family-v2/family.js?v=2.0.0" data-game="pocket-karts"></script></body></html>
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102d3b"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mini Karts</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css?v=3.0.0"><link rel="stylesheet" href="school.css?v=3.0.0"><link rel="stylesheet" href="family-v2/family.css?v=2.0.0">
+</head><body>
+<canvas id="circuit" aria-label="Circuito de karts"></canvas>
+<header><span data-family-slot></span>
+<button id="sound" data-family-setting aria-label="Activar sonido" aria-pressed="false">🔇</button>
+<button id="assist" data-family-setting aria-label="Aceleración suave automática activada" aria-pressed="true">🤝 ✓</button>
+<button id="help" data-family-setting aria-label="Cómo jugar">?</button>
+<button id="pause" aria-label="Pausar" hidden>Ⅱ</button></header>
+<div id="hud" hidden><div class="dashboard"><b id="position"></b><span id="laps" aria-label="Vueltas"></span><span id="speed"></span></div>
+<canvas id="map" width="240" height="170" aria-label="Posiciones en el circuito"></canvas><div id="signal" role="status"></div></div>
+<main id="menu">
+  <h1>Mini <em>Karts</em></h1>
+  <section class="garage">
+    <div class="rack"><div class="label"><strong id="model"></strong><span id="spec"></span></div>
+      <div class="strip"><button id="prevCar" aria-label="Kart anterior">‹</button><div id="cars" class="options" role="group" aria-label="Elige kart"></div><button id="nextCar" aria-label="Kart siguiente">›</button></div>
+    </div>
+    <div class="rack"><div class="label"><strong id="course"></strong><span id="index"></span></div>
+      <div class="strip"><button id="prevTrack" aria-label="Circuito anterior">‹</button><div id="tracks" class="options" role="group" aria-label="Elige circuito"></div><button id="nextTrack" aria-label="Circuito siguiente">›</button></div>
+    </div>
+    <div class="launch"><select id="mode" aria-label="Modalidad"></select><select id="level" aria-label="Ayuda de conducción"><option>Aprendiz</option><option>Piloto</option><option>Experto</option></select><button id="play" aria-label="Jugar">Jugar ▶</button></div>
+    <div class="note"><span id="mission" aria-live="polite"></span><a href="THIRD_PARTY.md" class="credits">Créditos</a></div>
+  </section>
+</main>
+<p id="guide" hidden>Gira con el volante o con ← →. Acelera con ↑ y frena o retrocede con ↓. Turbo: espacio. Derrape: Mayús. Aprendiz ayuda a girar y frenar. Piloto permite aceleración automática opcional. Experto es manual. Sigue las flechas durante dos vueltas.</p>
+<div id="result" class="veil" hidden><section class="card"><h2 id="result-title"></h2><p id="result-stats"></p><div id="podium"></div><div class="actions">
+<button id="garage" aria-label="Elegir kart y circuito">Garaje</button><button id="retry" aria-label="Repetir carrera">Repetir</button><button id="next" aria-label="Siguiente circuito"></button></div></section></div>
+<nav id="controls" hidden aria-label="Conducir">
+  <div id="wheel"><button data-input="left" aria-label="Girar izquierda">◀</button><button data-input="right" aria-label="Girar derecha">▶</button></div>
+  <div class="pedals"><button data-input="drift" aria-label="Derrapar">Derrape</button><button data-input="turbo" aria-label="Turbo">Turbo</button><button data-input="brake" aria-label="Frenar y retroceder">Freno</button><button data-input="throttle" aria-label="Acelerar">Gas</button></div>
+</nav>
+<div id="school" hidden></div>
+<script src="learning-profile.js?v=20260928-4"></script><script src="reading-words.js?v=20260928-1"></script><script src="learning-gate.js?v=20260928-4"></script>
+<script src="core.js?v=3.0.0"></script><script src="art.js?v=3.0.0"></script><script src="school.js?v=3.0.0"></script><script src="view.js?v=3.0.0"></script><script src="game.js?v=3.0.0"></script>
+<script defer src="family-v2/family.js?v=2.0.0" data-game="pocket-karts"></script></body></html>

@@ -1,0 +1,88 @@
+#school[hidden] { display: none; }
+#school:not([hidden]) {
+  position: fixed;
+  inset: 76px 0 0;
+  z-index: 6;
+  display: flex;
+  padding: 8px;
+  overflow: auto;
+  background: rgba(10, 31, 48, .68);
+  color: var(--family-ink);
+  font-family: var(--family-font);
+  text-align: center;
+}
+#school .ks-card {
+  width: min(100%, 560px);
+  margin: auto;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+  border-radius: 22px;
+  background: var(--family-panel);
+  box-shadow: inset 0 5px #ffb525, 0 8px 24px #05193155;
+}
+#school .ks-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 16px;
+}
+#school .ks-bar i {
+  flex: 1;
+  height: 16px;
+  background: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+  opacity: .32;
+}
+#school button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--family-button);
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+#school button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+#school .ks-instruction { font-size: clamp(15px, 3.3vw, 20px); line-height: 1.7; }
+#school .ks-prompt { font-size: clamp(30px, 7vw, 44px); line-height: 1.65; }
+#school .ks-prompt span:first-child { color: #087459; text-decoration: underline; }
+[data-family-theme=dark] #school .ks-prompt span:first-child { color: #69e7bc; }
+#school .ks-options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(44px, 104px);
+  justify-content: center;
+  gap: clamp(6px, 2vw, 12px);
+}
+#school .ks-options button {
+  min-height: 64px;
+  padding: 4px;
+  background: #155c66;
+  box-shadow: inset 0 -4px #0a414d;
+  color: white;
+  font-size: 25px;
+  line-height: 1.5;
+}
+#school .ks-options button:focus-visible { outline-color: var(--family-ink); }
+#school .ks-options button:disabled { background: #667585; box-shadow: none; cursor: default; }
+#school img {
+  display: block;
+  width: 100%;
+  height: clamp(68px, 15vh, 96px);
+  object-fit: contain;
+  border-radius: 10px;
+  background: white;
+}
+#school small { font-size: 12px; line-height: 1.6; }
+@media (max-height: 480px) {
+  #school .ks-card { padding: 8px 12px; gap: 5px; }
+  #school .ks-task { display: flex; align-items: center; justify-content: space-evenly; gap: 8px; }
+  #school .ks-instruction { font-size: 15px; }
+  #school .ks-prompt { font-size: 27px; white-space: nowrap; }
+  #school .ks-options button { min-height: 50px; }
+  #school img { height: 64px; }
+}

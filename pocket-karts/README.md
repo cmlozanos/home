@@ -1,77 +1,28 @@
-# Mini Karts
+# Mini Karts 3.0 · Family V2
 
-Juego original HTML/CSS/Canvas 2D con un pequeño núcleo adaptado de código MIT, acreditado en [THIRD_PARTY.md](THIRD_PARTY.md). Sin marcas, coches, sprites ni música extraídos de juegos comerciales. Sin anuncios, compras, analítica, cuentas ni recursos externos.
+[Jugar](https://cmlozanos.github.io/home/pocket-karts/) · [Licencias](THIRD_PARTY.md) · [Pictogramas](READING_ASSETS.md)
 
-Tres karts (velocidad/agarre diferentes) y tres circuitos cenitales. Dos vueltas y doce checkpoints ordenados por vuelta; cruzar meta sin completar el recorrido no cuenta. Los karts transparentes son fantasmas de ritmo visuales, no rivales sólidos ni clasificación competitiva. El niño conduce el kart opaco y sigue las flechas amarillas.
+Elige un vehículo, un circuito, la modalidad y las ayudas. Las flechas del garaje recorren todas las opciones. La miniatura usa la misma carrocería o los mismos puntos del circuito que la partida. Sigue las marcas amarillas: el indicador verde señala tu kart. El minimapa sitúa al resto de pilotos.
 
-## Controles
+## Conducción
 
-Flechas izquierda/derecha o A/D: girar. Arriba/W: acelerar. Abajo/S: frenar y retroceder. Escape: pausa. Botones táctiles equivalentes; cancelación y cambio de ventana sueltan controles. La ayuda 🤝 acelera automáticamente con velocidad reducida; se puede desactivar antes de iniciar. El jugador sigue controlando la dirección. Sonido apagado en cada apertura.
+- Desliza el dedo por el volante o pulsa ← → (A/D). Gas: ↑/W. Freno y marcha atrás: ↓/S. Turbo: espacio. Derrape: Mayús mientras giras. Escape pausa y continúa. Inicio vuelve al garaje; volver a jugar desde allí inicia una prueba o copa nueva.
+- Aprendiz ayuda a girar, frenar y derrapar. Si dejas de conducir, frena tras dos segundos: gira o pulsa Gas para seguir. Piloto corrige parcialmente las salidas y permite desactivar la aceleración automática desde Adultos. Experto requiere conducción manual. En los tres niveles el rebufo aumenta la velocidad y recarga el turbo o reduce su consumo. Derrapar también recarga al soltar el turbo.
+- Fresa es equilibrado, Limón rápido, Menta tiene más agarre, Tormenta acelera mejor, Volcán pierde menos velocidad fuera, Nebulosa ahorra turbo, Pantera gira más al derrapar y Cometa combina agarre y velocidad.
+- Doce circuitos con paletas y decorados de día y noche. Menos agarre en Montaña nevada, salto en Espacio, mayor resistencia fuera del asfalto en Selva y tramo rápido en Fábrica. Cada vuelta exige doce controles ordenados hacia delante.
 
-## Reto educativo y pausa
+## Modalidades
 
-learning-gate.js es copia local de la fuente canónica. Se carga antes del juego y bloquea al entrar; cada diez minutos desde el reto resuelto vuelve a bloquear. La partida y pausa manual se conservan. No se avanza simulación, se vacía el estado de controles y se suspende audio durante el reto. Si falta el script, el botón jugar queda desactivado. El reloj de juego usa paso fijo 1/120, independiente del refresco.
+Carrera rápida: dos vueltas con cinco adversarios locales que siguen trayectorias de ritmo, contacto lateral con el jugador y clasificación. Campeonato: cuatro carreras consecutivas desde el circuito elegido; 10/7/5/3/2/1 puntos. Repetir sustituye el resultado de esa ronda. La copa dura la sesión de juego. Contrarreloj conserva el mejor tiempo por pista y ayuda en el dispositivo. Conducción libre no tiene meta final. Derrapes mide el deslizamiento y Estrellas coloca doce objetos en la pista.
 
-## PWA y compatibilidad
+Letras, Palabras, Matemáticas y Memoria paran la simulación tres veces. La dificultad depende del nivel. Se puede repetir sin penalización. El reto familiar de entrada y cada diez minutos es independiente de estas paradas y de la pausa manual. El audio empieza apagado. No hay cuentas, telemetría ni compras.
 
-Instalable desde HTTPS; una primera carga completa prepara el juego y el reto offline. Caché exclusiva pocket-karts-*; no elimina cachés de otros juegos. Sin APIs posteriores a Chrome 95 en la ruta de juego, sin WebGL ni dependencias de ejecución. Las pruebas de Chrome 95 de escritorio no sustituyen probar físicamente Android 5.0.2 SM-T530NU.
+## Arte, rendimiento y pruebas
 
-## Desarrollo
+Canvas 2D con cámara giratoria, compresión vertical y anticipación. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-3.0.0` es independiente; completar la primera carga con red.
 
-- `make check`: sintaxis, reglas, completar las nueve combinaciones de coche/circuito, paso fijo 30/60/120Hz y copia idéntica del reto.
-- `make serve`: servidor estático local, puerto 8080.
-- `make icons`: rasteriza el SVG original con Playwright ya instalado en el repositorio.
-- Desde la raíz: `npx playwright test tests/new-racing.spec.cjs --workers=1`.
-- `?test=1` expone una instantánea de solo lectura para comprobar entradas, tiempos y progresión; no incluye funciones de desbloqueo ni mutación.
+Desde `pocket-karts/`, `make check` comprueba sintaxis y modelo (96 combinaciones base y 288 competitivas, recuperación, atajos, turbo y recogida). Desde `home/`, con el entorno Playwright existente, `npx --no-install playwright test tests/mini-karts.spec.cjs tests/new-racing.spec.cjs tests/racing-finish.spec.cjs tests/v2/fit.spec.cjs --project=tablet -g pocket-karts`. `?test=1` expone una instantánea de lectura, no permite desbloqueo ni modificar la carrera. Emular no certifica Android físico.
 
-## Versión 2.0.0 — Family V2
+## Referencias consultadas
 
-Integra la copia local del kit canónico `../family-v2/`: tema público con selector
-nativo, fuente manuscrita local, ajustes para adultos y sesión de una hora. Los
-botones originales de sonido, ayuda y opciones se trasladan conservando sus
-listeners; el audio siempre arranca apagado. La pausa familiar es independiente
-del reto educativo y de la pausa manual: cerrar un diálogo no desbloquea ninguno.
-
-Todos los coches/circuitos siguen accesibles. Se simplifica el HUD y se reducen
-los efectos y la resolución de render a un máximo de 1× para tablets antiguas;
-se conservan los circuitos y las claves de progreso existentes. Las correcciones
-de mecánica acotadas se detallan abajo. Las
-metas y logros reales aportan puntos con IDs estables por circuito, sin premiar
-abrir menús. La caché propia `2.0.0` precarga CSS/JS del kit con `?v=2.0.0`,
-`playwrite-es.ttf` y `OFL.txt`; conserva las cachés ajenas y el progreso guardado.
-
-Autorización de este lote: solo cambios locales en este juego; integración Git
-a cargo del agente principal, sin commit/push desde esta tarea.
-
-### Mecánicas V2 verificadas
-
-Un kart orientado contra el borde conserva giro mínimo mientras se acelera o
-frena para poder recuperarse. Los checkpoints solo cuentan con movimiento hacia
-delante; una posición estacionaria o un cruce hacia atrás no dan vueltas.
-Las entradas táctiles y de teclado son independientes y reiniciar limpia su reloj.
-
-`make check` incluye regresiones de estos casos y las nueve combinaciones
-coche/circuito completadas con física de paso fijo. La prueba existente
-`tests/racing-finish.spec.cjs` conduce con teclado real, comprueba meta y abre
-el siguiente circuito; no modifica el estado del juego.
-
-Inicio usa el menú nativo del juego y mantiene la URL. En carreras abandona
-la carrera actual sin premiarla y conserva coche/circuito seleccionados; Jugar
-inicia una carrera nueva. En Salto Neón mantiene selección y progreso guardado.
-El catálogo solo se ofrece desde el área de adultos del kit.
-
-### Refinamiento nativo — 23 noviembre 2026
-
-Escena Canvas con materiales facetados, profundidad y paletas de día/noche.
-Consume `FamilyV2.theme()`, `motionAllowed()` y `familyv2:appearance`;
-sin kit usa el atributo de tema y `prefers-reduced-motion`. El texto Canvas
-usa `FamilyV2.fontFamily` y redibuja tras `fontReady`, con fallback ligado.
-La preferencia de movimiento elimina decoración, no movimiento de juego.
-Física, controles, guardado y límite de resolución 1× conservados.
-
-Desde la raíz, con el servidor existente activo:
-`node nitro-highway/tools/check-native-appearance.cjs` (también
-`make -C nitro-highway check-native-appearance`). Admite `GAMES_BASE_URL`.
-Verifica paletas Canvas, evento/getters/fallback, pausa, juego sin decoración,
-tipografía y resolución en 1280×800 y 740×360. Capturas en
-`docs/v2/refinement/evidence/racing/`. No acredita rendimiento físico Android.
+[SuperTuxKart](https://supertuxkart.net/Discover): copas, carreras contra la máquina y contrarreloj. [Beach Buggy Racing 2](https://www.vectorunit.com/beach-buggy-racing-2): variedad temática y garaje en móvil. [Mario Kart 8 Deluxe](https://www.nintendo.com/us/store/products/mario-kart-8-deluxe-switch/): carreras arcade accesibles. No se han extraído pistas, personajes, código ni gráficos de esos juegos. El antecedente MIT del movimiento se acredita en THIRD_PARTY.md.
