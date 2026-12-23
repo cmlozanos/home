@@ -123,10 +123,7 @@
     const c=image.getContext('2d'); c.translate(width/2,height); c.scale(2,2);
     paint(c); return image;
   }
-  function panorama(s,night,horizon,ground){
-    const key=[w,h,s.track,night].join(':');
-    if(sceneKey===key) return;
-    sceneKey=key;
+  function backdrop(s,night,horizon,ground){
     sky.width=w; sky.height=h;
     const c=sky.getContext('2d'), dusk=night || [5,7].includes(s.track);
     const warm=[2,4,10].includes(s.track);
@@ -156,6 +153,12 @@
     const grass=c.createLinearGradient(0,horizon,0,h);
     grass.addColorStop(0,mist);grass.addColorStop(.27,ground);grass.addColorStop(1,night?'#193044':ground);
     c.fillStyle=grass;c.fillRect(0,horizon,w,h-horizon);
+  }
+  function panorama(s,night,horizon,ground,spatial){
+    const key=[w,h,s.track,night,spatial].join(':');
+    if(sceneKey===key) return;
+    sceneKey=key;
+    if(!spatial)backdrop(s,night,horizon,ground);
     markers=[];scenery=[];signs=[];
     const points=s.points;
     points.forEach((p,i)=>{
@@ -171,13 +174,13 @@
           signs.push({x:p.x-nx*70*dir,y:p.y-ny*70*dir,dir,angle});
         }
       }
-      if(i%3===0) for(const side of [-1,1]) {
+      if(!spatial && i%3===0) for(const side of [-1,1]) {
         const offset=side*(98+(i*17+side*12)%33);
         const x=p.x+nx*offset,y=p.y+ny*offset;
         if(Karts.nearest(x,y,points).distance>78) scenery.push({x,y,variant:(i/3+(side+1))%3});
       }
     });
-    for(let i=0;i<3;i++) props[i]=bitmap(240,224,c=>KartArt.prop(c,s.track,i,night));
+    if(!spatial)for(let i=0;i<3;i++) props[i]=bitmap(240,224,c=>KartArt.prop(c,s.track,i,night));
   }
   // The rear axle is rigid. Both tyres share the signed phase from the simulation.
   // Project a tread around a cylinder: its pitch shortens near the contact patch.
@@ -237,14 +240,17 @@
     const horizon=h*(w<h?.34:.285), base=h*(w<h?.73:.81);
     const scale=Math.min(w*.008,h*.009), back=84;
     const ground=night?'#284356':Karts.tracks[s.track].ground;
-    panorama(s,night,horizon,ground);
-    ctx.drawImage(sky,0,0);
+
     if(heading===undefined) heading=s.angle;
     const delta=Math.atan2(Math.sin(s.angle-heading),Math.cos(s.angle-heading));
     const tick=Math.min(dt,.05);
     const rate=motion?2.1:1.9;
     heading+=Karts.clamp(delta*(1-Math.exp(-tick*(motion?5.8:4.8))),-rate*tick,rate*tick);
     const cos=Math.cos(heading), sin=Math.sin(heading);
+    const spatial=window.KartScenery?.(canvas,s,night,w,h,horizon,base,back*scale,cos,sin);
+    panorama(s,night,horizon,ground,spatial);
+    if(spatial)ctx.clearRect(0,0,w,h);
+    else ctx.drawImage(sky,0,0);
     function camera(x,y){
       const dx=x-s.x,dy=y-s.y;
       return {side:dy*cos-dx*sin,depth:back+dx*cos+dy*sin};
@@ -319,9 +325,11 @@
         }
       }
     }
-    const fog=ctx.createLinearGradient(0,horizon,0,horizon+(base-horizon)*.36);
-    fog.addColorStop(0,night?'#665881':'#e2eddc');fog.addColorStop(1,'#e2eddc00');
-    ctx.fillStyle=fog;ctx.fillRect(0,horizon,w,(base-horizon)*.36);
+    if(!spatial){
+      const fog=ctx.createLinearGradient(0,horizon,0,horizon+(base-horizon)*.36);
+      fog.addColorStop(0,night?'#665881':'#e2eddc');fog.addColorStop(1,'#e2eddc00');
+      ctx.fillStyle=fog;ctx.fillRect(0,horizon,w,(base-horizon)*.36);
+    }
     if(motion)wake(s,scale,base);
     const items=[];
     function add(p,kind){

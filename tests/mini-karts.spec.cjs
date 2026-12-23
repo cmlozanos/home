@@ -57,7 +57,11 @@ for(const mode of ['math','letters','words','memory']) test(`pocket-karts: ${mod
   await expect(page.locator('#menu')).toBeVisible();
 });
 
-test('pocket-karts: chase camera keeps horizon and seat fixed even across the angle wrap', async ({page})=>{
+for(const spatial of [false,true])test(`pocket-karts: ${spatial?'WebGL':'Canvas'} chase camera keeps horizon and seat fixed even across the angle wrap`, async ({page})=>{
+  if(!spatial)await page.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl'?null:get.call(this,type,...args);};
+  });
   await page.goto('pocket-karts/?test=1');
   await page.evaluate(()=>FamilyV2.fontReady);
   const results=await page.evaluate(()=>{
@@ -80,10 +84,20 @@ test('pocket-karts: chase camera keeps horizon and seat fixed even across the an
           KartView.draw(s,true,false,motion,'17px "Family School"',1/60);
         }
       }
+      const gl=document.querySelector('#landscape')?.getContext('webgl');
+      if(gl){
+        const program=gl.getParameter(gl.CURRENT_PROGRAM);
+        const lens=gl.getUniform(program,gl.getUniformLocation(program,'lens'));
+        return {sky,seat,horizon:lens[1],error:gl.getError()};
+      }
       return {sky,seat};
     }finally{ctx.drawImage=original;}
   });
-  expect(results.sky).toHaveLength(8);
+  if(spatial){
+    expect(results.error).toBe(0);
+    expect(results.horizon).toBeCloseTo(page.viewportSize().width<page.viewportSize().height?.32:.43);
+  }
+  expect(results.sky).toHaveLength(spatial?0:8);
   expect(results.seat).toHaveLength(8);
   for(const sky of results.sky)expect(sky).toEqual([1,0,0,1,0,0]);
   for(const seat of results.seat){
@@ -191,4 +205,36 @@ test('pocket-karts: vector pedal centres deliver press and release',async({page}
     await page.mouse.up();
     expect(await page.evaluate(()=>__karts.held)).not.toContain(name);
   }
+});
+
+test('pocket-karts: twelve WebGL scenery batches, rotation and context loss',async({page})=>{
+  await page.goto('pocket-karts/?test=1');
+  const batches=await page.evaluate(()=>{
+    const sizes=[];
+    for(let id=0;id<12;id++){
+      const state=Karts.race(id,0,0,'quick');
+      const before=JSON.stringify(state);
+      KartView.reset();
+      for(const night of [false,true])KartView.draw(state,true,night,false,true,0);
+      const gl=document.querySelector('#landscape').getContext('webgl');
+      if(gl.getError()!==gl.NO_ERROR || before!==JSON.stringify(state))throw Error('Scene '+id);
+      sizes.push(gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE));
+    }
+    return sizes;
+  });
+  expect(batches.every(n=>n>0 && n%72===0)).toBe(true);
+  await page.setViewportSize({width:600,height:1024});
+  await page.evaluate(()=>{
+    KartView.resize();KartView.draw(Karts.race(1,0,0,'quick'),true,false,false,true,0);
+    const gl=document.querySelector('#landscape').getContext('webgl');
+    gl.getExtension('WEBGL_lose_context').loseContext();
+  });
+  await expect(page.locator('#landscape')).toHaveCount(1);
+  expect(await page.evaluate(()=>{
+    const layer=document.querySelector('#landscape');
+    const canvas=document.querySelector('#circuit');
+    KartView.draw(Karts.race(1,0,0,'quick'),true,false,false,true,0);
+    return layer.width===canvas.width && layer.height===canvas.height &&
+      canvas.getContext('2d').getImageData(0,0,1,1).data[3]===255;
+  })).toBe(true);
 });

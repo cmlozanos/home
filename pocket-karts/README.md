@@ -1,4 +1,4 @@
-# Mini Karts 3.3 · Family V2
+# Mini Karts 4.0 · Prueba de escenarios · Family V2
 
 [Jugar](https://cmlozanos.github.io/home/pocket-karts/) · [Licencias](THIRD_PARTY.md) · [Pictogramas](READING_ASSETS.md)
 
@@ -25,7 +25,7 @@ Letras, Palabras, Matemáticas y Memoria paran la simulación tres veces. La dif
 
 ## Arte, rendimiento y pruebas
 
-Canvas 2D con perspectiva trasera, horizonte fijo y sin zoom por velocidad. En carrera se proyectan los bordes de los mismos 120 puntos físicos. Se suaviza el rumbo por el arco corto incluso con movimiento reducido; no hay balanceo de la pantalla. El salto solo eleva al kart. El minimapa permanece orientado al circuito. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-3.3.0` es independiente; completar la primera carga con red.
+Carretera y pilotos en Canvas 2D con perspectiva trasera, horizonte fijo y sin zoom por velocidad. En carrera se proyectan los bordes de los mismos 120 puntos físicos. Se suaviza el rumbo por el arco corto incluso con movimiento reducido; no hay balanceo de la pantalla. El salto solo eleva al kart. El minimapa permanece orientado al circuito. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-4.0.0` es independiente; completar la primera carga con red.
 
 Desde `pocket-karts/`, `make check` comprueba sintaxis y modelo (96 combinaciones base y 288 competitivas, recuperación, atajos, turbo y recogida). Desde `home/`, con el entorno Playwright existente, `npx --no-install playwright test tests/mini-karts.spec.cjs tests/new-racing.spec.cjs tests/racing-finish.spec.cjs tests/v2/fit.spec.cjs --project=tablet -g pocket-karts`. `?test=1` expone una instantánea de lectura, no permite desbloqueo ni modificar la carrera. Emular no certifica Android físico.
 
@@ -39,3 +39,10 @@ Desde `pocket-karts/`, `make check` comprueba sintaxis y modelo (96 combinacione
 El [índice de circuitos de la saga](https://www.mariowiki.com/Course_(Mario_Kart_series)) reúne las entregas principales desde Super Mario Kart hasta World, circuitos recuperados, variantes de Tour, arenas, arcade y Live. [Nintendo](https://mariokart8.nintendo.com/booster-course-pass/) confirma las 48 pistas adicionales de 8 Deluxe. Revisión del inventario y de sus familias de diseño, no una partida ni una inspección visual de cada variante. Los recorridos por secciones de 7 y 8 y las variantes de Tour y World muestran por qué un paisaje por sí solo no basta para indicar el camino.
 
 Aplicación original: la miniatura muestra el trazado y un hito del entorno. En carrera, flechas en el exterior de las curvas pronunciadas, asfalto por ambiente y pórtico de meta a cuadros. El pórtico se desvanece al pasar. No se han cambiado los 120 puntos de cada circuito, clasificación, récords ni ayudas: en las pruebas de trazados más cerrados había combinaciones que no llegaban a meta. No se copiaron mapas ni imágenes. Los cuatro pedales usan SVG locales con texto; la barra inferior de Turbo muestra su carga. El garaje reutiliza sus veinte miniaturas sin regenerarlas al seleccionar.
+
+
+### Escenarios 4.0 · rama de prueba
+
+La URL pública sigue la rama principal. Para comparar esta rama en local, ejecutar `node tools/game-server.mjs` desde `home` y abrir `http://127.0.0.1:4177/pocket-karts/`. Probar Laguna y Volcán con WebGL y con WebGL deshabilitado. El segundo caso usa el paisaje Canvas previo. No hay descarga de modelos ni dependencias externas.
+
+`scenery.js` genera la geometría original de cada mundo con semilla propia. Se sube un lote por circuito, no por fotograma. El cielo es un degradado CSS; el paisaje usa profundidad WebGL 1 y la cámara de `view.js`. El circuito y las acciones se superponen para mantener su lectura. La altura del decorado no crea pendientes, obstáculos ni atajos. Al perder el contexto se usa Canvas. `tests/mini-karts.spec.cjs` cubre ambas cámaras, cambio de escenarios, orientación y pérdida de contexto en Chromium con WebGL. Pendiente de evaluación en las tablets físicas antes de sustituir la versión pública.

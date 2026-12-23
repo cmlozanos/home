@@ -3,6 +3,7 @@ check:
 	node --check core.js
 	node --check game.js
 	node --check art.js
+	node --check scenery.js
 	node --check view.js
 	node --check school.js
 	node --check sw.js
