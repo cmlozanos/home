@@ -2,14 +2,21 @@ const {test,expect}=require('./helpers/learning-fixture.cjs');
 
 test('pocket-karts: eight karts, twelve courses, ten events and three assist levels',async({page})=>{
   await page.goto('pocket-karts/?test=1');
-  for(const [id,button,count] of [['model','nextCar',8],['course','nextTrack',12]]){
+  for(const [id,group,count] of [['model','cars',8],['course','tracks',12]]){
+    const buttons=page.locator('#'+group+' button:visible');
+    await expect(buttons).toHaveCount(count);
     const choices=new Set();
     for(let i=0;i<count;i++){
+      const button=buttons.nth(i);
+      await expect(button).toBeInViewport({ratio:1});
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed','true');
+      await expect(page.locator('#'+id)).toHaveText(await button.getAttribute('aria-label'));
       choices.add(await page.innerText('#'+id));
-      await page.click('#'+button);
     }
     expect(choices.size).toBe(count);
   }
+  await expect(page.locator('#controls .pedals button svg')).toHaveCount(4);
   await expect(page.locator('#mode option')).toHaveCount(10);
   await expect(page.locator('#level option')).toHaveCount(3);
   await page.selectOption('#level',{index:2});
@@ -169,4 +176,19 @@ test('pocket-karts: learner keeps moving between taps and resumes after inactivi
   await page.locator('[data-input=throttle]').tap();
   await expect.poll(async()=> (await read()).speed).toBeGreaterThan(60);
   await page.click('#pause');await page.click('#garage');
+});
+
+test('pocket-karts: vector pedal centres deliver press and release',async({page})=>{
+  await page.goto('pocket-karts/?test=1');
+  await page.setViewportSize({width:568,height:320});
+  await page.click('#play');
+  for(const name of ['turbo','brake','drift','throttle']){
+    const icon=page.locator(`[data-input="${name}"] svg`);
+    const box=await icon.boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.down();
+    expect(await page.evaluate(()=>__karts.held)).toContain(name);
+    await page.mouse.up();
+    expect(await page.evaluate(()=>__karts.held)).not.toContain(name);
+  }
 });

@@ -9,10 +9,14 @@ for (const game of ['animal-quiz','memory-garden','shape-studio','maze-meadow','
     if (game === 'orbit-lab') await page.locator('#start').click();
     if (game === 'nitro-highway' || game === 'pocket-karts') {
       const previews = await page.locator('#cars canvas').evaluateAll(nodes => nodes.map(n => n.toDataURL()));
-      expect(new Set(previews).size).toBe(3);
+      expect(new Set(previews).size).toBe(game === 'pocket-karts' ? 8 : 3);
     }
     for (const [width,height] of [[320,568],[568,320],[750,342],[1024,600],[800,1280]]) {
       await page.setViewportSize({width,height});
+      if (game === 'pocket-karts') {
+        await expect(page.locator('#cars button:visible')).toHaveCount(8);
+        await expect(page.locator('#tracks button:visible')).toHaveCount(12);
+      }
       await expect.poll(() => page.evaluate(() => {
         const issues = [];
         const root = document.documentElement;

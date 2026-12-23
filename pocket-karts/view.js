@@ -50,16 +50,19 @@
       c.rotate(.46);
       c.drawImage(sprite(index),-80,-100,160,200);
     } else {
-      c.scale(.227,.227);
-      const track = Karts.tracks[index];
-      c.fillStyle = track.ground;
-      c.beginPath(); c.arc(0,0,410,0,2*Math.PI); c.fill();
-      const points = Karts.course(index);
+      // Draw the same route and an original landmark from this circuit, once per tile.
+      const track = Karts.tracks[index], points=Karts.course(index);
+      const backdrop=c.createLinearGradient(0,-98,0,98);
+      backdrop.addColorStop(0,track.ground);backdrop.addColorStop(1,'#102b41');
+      c.fillStyle=backdrop;c.beginPath();c.arc(0,0,98,0,2*Math.PI);c.fill();
+      c.save();c.translate(0,19);c.scale(.228,.228);
       outline(c,points);
-      c.lineWidth = 112; c.strokeStyle = track.edge; c.stroke();
-      c.lineWidth = 76; c.strokeStyle = '#203849'; c.stroke();
-      c.setLineDash([30,20]); c.lineWidth = 8; c.strokeStyle = '#fff'; c.stroke();
-      c.fillStyle = '#ffdb38'; c.fillRect(points[0].x-56,points[0].y-12,112,24);
+      c.lineWidth=94;c.strokeStyle='#071828';c.stroke();
+      c.lineWidth=66;c.strokeStyle='#f6fffa';c.stroke();
+      c.lineWidth=33;c.strokeStyle='#203849';c.stroke();
+      c.fillStyle='#ffbb25';c.fillRect(points[0].x-48,points[0].y-14,96,28);
+      c.restore();
+      c.translate(0,34);c.scale(1.42,1.42);KartArt.prop(c,index,0,false);
     }
   }
   function bake(s,night,font) {
@@ -113,7 +116,7 @@
   // Pinhole projection onto a level screen. Only yaw follows the kart; never roll or pitch.
   const sky = document.createElement('canvas');
   const props = [], rear = new Map();
-  let sceneKey, markers, scenery;
+  let sceneKey, markers, scenery, signs;
   function bitmap(width,height,paint) {
     const image=document.createElement('canvas');
     image.width=width; image.height=height;
@@ -153,13 +156,21 @@
     const grass=c.createLinearGradient(0,horizon,0,h);
     grass.addColorStop(0,mist);grass.addColorStop(.27,ground);grass.addColorStop(1,night?'#193044':ground);
     c.fillStyle=grass;c.fillRect(0,horizon,w,h-horizon);
-    markers=[];scenery=[];
+    markers=[];scenery=[];signs=[];
     const points=s.points;
     points.forEach((p,i)=>{
       const prev=points[(i+119)%120], next=points[(i+1)%120];
       const angle=Math.atan2(next.y-prev.y,next.x-prev.x);
       const nx=-Math.sin(angle), ny=Math.cos(angle);
       markers.push({x:p.x,y:p.y,nx,ny});
+      if(i%4===0){
+        const exit=points[(i+6)%120];
+        const bend=Math.sin(Math.atan2(exit.y-next.y,exit.x-next.x)-angle);
+        if(Math.abs(bend)>.23){
+          const dir=Math.sign(bend);
+          signs.push({x:p.x-nx*70*dir,y:p.y-ny*70*dir,dir,angle});
+        }
+      }
       if(i%3===0) for(const side of [-1,1]) {
         const offset=side*(98+(i*17+side*12)%33);
         const x=p.x+nx*offset,y=p.y+ny*offset;
@@ -219,6 +230,9 @@
     }
     ctx.restore();
   }
+  // Distinct tarmac by environment; contrast is independent of the background colour.
+  const asphalt=['#485764','#435772','#624e59','#7396ac','#393343','#272c4f',
+    '#525262','#333356','#66516c','#465558','#394453','#41495c'];
   function race(s,night,motion,dt){
     const horizon=h*(w<h?.34:.285), base=h*(w<h?.73:.81);
     const scale=Math.min(w*.008,h*.009), back=84;
@@ -276,8 +290,8 @@
       band(-65,65,night?'#514866':Karts.tracks[s.track].edge);
       band(-47,47,i%2?curb:'#fff6df');
       band(-40,40,'#203045');
-      band(-39,39,night?'#354058':s.track===3?'#7396ac':'#536173');
-      band(-29,29,night?'#30384e':'#4b596b');
+      band(-39,39,asphalt[s.track]);
+      band(-29,29,night?'#0b133955':'#08183621');
       // Raised edge studs and short rubber seams provide fixed distance references.
       if(z<220){
         for(const side of [-1,1]){
@@ -295,7 +309,15 @@
         patch([arrow(-9,.1),arrow(0,.84),arrow(9,.1),arrow(9,.48),arrow(0,1.22),arrow(-9,.48)],'#ffdb61');
       }
       if((s.track===10&&i>=24&&i<32)||(s.track===7&&i>=50&&i<60))band(-33,33,i%2?'#ace9ef':'#dfff84');
-      if(i===0) for(let j=0;j<12;j++)band(-39+j*6.5,-32.5+j*6.5,j%2?'#fff':'#172539');
+      if(i===0){
+        // A double checker strip is readable from either direction.
+        for(let j=0;j<12;j++){
+          const l=-39+j*6.5, r=l+6.5;
+          const mid=n=>({side:(a.at(n).side+b.at(n).side)/2,depth:(a.at(n).depth+b.at(n).depth)/2});
+          band(l,r,j%2?'#fff':'#172539');
+          patch([a.at(l),a.at(r),mid(r),mid(l)],j%2?'#172539':'#fff');
+        }
+      }
     }
     const fog=ctx.createLinearGradient(0,horizon,0,horizon+(base-horizon)*.36);
     fog.addColorStop(0,night?'#665881':'#e2eddc');fog.addColorStop(1,'#e2eddc00');
@@ -309,6 +331,9 @@
       if(q.x< -50*q.k || q.x>w+50*q.k)return;
       items.push({p,kind,q});
     }
+    // Compare the local tangent with the next bend. Pair roadside chevrons on its outside.
+    for(const sign of signs)add(sign,'sign');
+    add(markers[0],'finish');
     for(const p of scenery)add(p,'prop');
     for(const r of s.rivals)if(!r.finished)add(r,'kart');
     for(const star of s.pickups)if(!star.taken)add(star,'star');
@@ -317,6 +342,23 @@
       // The local driver is the visual anchor: fade passing traffic behind the seat.
       if(kind==='kart' && p!==s && q.y>base+scale*15)continue;
       ctx.save();ctx.translate(q.x,q.y);ctx.scale(q.k,q.k);
+      if(kind==='finish'){
+        // Fade the arch before passing under it, keeping the driving line clear.
+        ctx.globalAlpha*=Karts.clamp((base-q.y)/(base-horizon)*3-.35,0,1);
+        ctx.fillStyle='#162639';ctx.fillRect(-53,-42,5,42);ctx.fillRect(48,-42,5,42);
+        ctx.fillRect(-55,-48,110,13);
+        ctx.fillStyle='#ecfffa';
+        for(let j=0;j<20;j++)ctx.fillRect(-50+j*5,-46+(j%2)*5,5,5);
+        ctx.fillStyle=curb;ctx.fillRect(-55,-49,110,2);
+      }
+      if(kind==='sign' && Math.cos(heading-p.angle)>.4){
+        ctx.scale(p.dir,1);
+        ctx.fillStyle='#1a293c';ctx.fillRect(-1,-15,2,15);ctx.fillRect(-10,-23,20,13);
+        ctx.fillStyle='#ffe066';ctx.fillRect(-9,-22,18,11);
+        ctx.strokeStyle='#14263a';ctx.lineWidth=2.4;ctx.beginPath();
+        for(const x of [-6,1]){ctx.moveTo(x,-20);ctx.lineTo(x+4,-16.5);ctx.lineTo(x,-13);}
+        ctx.stroke();
+      }
       if(kind==='prop')ctx.drawImage(props[p.variant],-30,-56,60,56);
       if(kind==='star'){
         ctx.beginPath();for(let j=0;j<10;j++){

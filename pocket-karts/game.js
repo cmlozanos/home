@@ -145,15 +145,25 @@
   function menu(){
     s=K.make(selectedTrack,selectedCar);
     for(const [id,list,selected] of [['cars',K.cars,selectedCar],['tracks',K.tracks,selectedTrack]]){
-      const group=$(id); group.replaceChildren();
-      const base=Math.min(selected-selected%3,list.length-3);
-      for(let j=0;j<3;j++){
-        const i=(base+j)%list.length, item=list[i];
+      const group=$(id);
+      if (!group.childElementCount) list.forEach((item,i)=>{
         const button=document.createElement('button'), image=document.createElement('canvas');
-        button.dataset.choice=i;button.setAttribute('aria-label',item.name);button.title=item.name;
-        button.setAttribute('aria-pressed',String(i===selected));image.setAttribute('aria-hidden','true');
-        KartView.preview(image,i,id==='cars');button.append(image);
-        button.onclick=()=>{if(id==='cars') selectedCar=i;else selectedTrack=i;menu();};group.append(button);
+        button.dataset.choice=i;
+        button.setAttribute('aria-label',item.name);
+        button.title=item.name;
+        image.setAttribute('aria-hidden','true');
+        KartView.preview(image,i,id==='cars');
+        const caption=document.createElement('span');
+        caption.textContent=item.name;
+        button.append(image,caption);
+        button.onclick=()=>{
+          if(id==='cars') selectedCar=i; else selectedTrack=i;
+          menu();
+        };
+        group.append(button);
+      });
+      for(const button of group.children) {
+        button.setAttribute('aria-pressed',String(Number(button.dataset.choice)===selected));
       }
     }
     const car=K.cars[selectedCar];
@@ -164,11 +174,6 @@
     $('mission').textContent=mode==='time' && Number.isFinite(best()) ? `Récord: ${best().toFixed(2)} s` : modes[mode][1];
     if(level===0 && mode==='quick') $('mission').textContent='Acelera solo. Gira y usa el turbo.';
     draw();
-  }
-  for(const dir of [-1,1]){
-    const prefix=dir===1?'next':'prev';
-    $(prefix+'Car').onclick=()=>{selectedCar=(selectedCar+dir+K.cars.length)%K.cars.length;menu();};
-    $(prefix+'Track').onclick=()=>{selectedTrack=(selectedTrack+dir+K.tracks.length)%K.tracks.length;menu();};
   }
   $('mode').onchange=()=>{mode=$('mode').value;menu();};
   $('level').onchange=()=>{level=$('level').selectedIndex;menu();};
@@ -266,7 +271,8 @@
     if(countdown<=0)paintWheel(s.steering || 0);
     const charge=Math.round(s.turbo*100)+'%';
     if(turbo.style.getPropertyValue('--charge')!==charge) turbo.style.setProperty('--charge',charge);
-    text('signal',countdown>0?'🔴'.repeat(Math.ceil(countdown*2)):s.time<.55?'🟢 ¡Ya!':s.idle>K.learnerTimeout-2?'Gira o toca Gas':s.drafting?'Rebufo':s.offroad?'Vuelve a pista':s.drifts?'¡Derrape!':'');
+    $('signal').classList.toggle('lights',countdown>0);
+    text('signal',countdown>0?'●'.repeat(Math.ceil(countdown*2)):s.time<.55?'¡Ya!':s.idle>K.learnerTimeout-2?'Gira o toca Gas':s.drafting?'Rebufo':s.offroad?'Vuelve a pista':s.drifts?'¡Derrape!':'');
   }
   function frame(now){
     requestAnimationFrame(frame);
