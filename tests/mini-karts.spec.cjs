@@ -238,3 +238,59 @@ test('pocket-karts: twelve WebGL scenery batches, rotation and context loss',asy
       canvas.getContext('2d').getImageData(0,0,1,1).data[3]===255;
   })).toBe(true);
 });
+
+test('pocket-karts: boost follows each exhaust and fades without changing physics',async({page})=>{
+  await page.goto('pocket-karts/?test=1');
+  const results=await page.evaluate(()=>{
+    const ctx=document.querySelector('#circuit').getContext('2d');
+    const scale=Math.min(innerWidth*.008,innerHeight*.009);
+    const base=innerHeight*(innerWidth<innerHeight?.73:.81);
+    return Karts.cars.map((car,id)=>{
+      KartView.reset();
+      const s=Karts.race(0,id,2,'free');
+      s.speed=155;
+      function sample(time,boosted,motion=true){
+        Object.assign(s,{time,boosted});
+        const before=JSON.stringify(s);
+        KartView.draw(s,true,false,motion,true,1/60);
+        if(JSON.stringify(s)!==before)throw Error('Render changed simulation');
+        return [-8,0,8].map(x=>{
+          const [,g,b]=ctx.getImageData(innerWidth/2+x*scale*32/108,base+scale,1,1).data;
+          return b>155 && g>125;
+        });
+      }
+      sample(0,false);sample(.1,true);
+      const on=sample(.3,true),tail=sample(.32,false),off=sample(.7,false);
+      return {on,tail,off,reduced:sample(.8,true,false)};
+    });
+  });
+  for(const [id,result] of results.entries()){
+    const active=id%2?[true,false,true]:[false,true,false];
+    expect(result.on).toEqual(active);
+    expect(result.tail).toEqual(active);
+    expect(result.off).toEqual([false,false,false]);
+    expect(result.reduced).toEqual(active);
+  }
+});
+
+test('pocket-karts: rear LEDs brighten progressively and freeze with the race',async({page})=>{
+  await page.goto('pocket-karts/?test=1');
+  const frames=await page.evaluate(()=>{
+    const ctx=document.querySelector('#circuit').getContext('2d');
+    const s=Karts.race(0,0,0,'free');
+    const scale=Math.min(innerWidth*.008,innerHeight*.009);
+    const base=innerHeight*(innerWidth<innerHeight?.73:.81);
+    KartView.reset();
+    return [0,.02,.02,.3,.7].map(time=>{
+      s.time=time;s.braking=time>0 && time<.7;
+      KartView.draw(s,true,false,true,true,1/60);
+      return [-1,1].map(side=>ctx.getImageData(innerWidth/2+side*18*scale*32/108,base-21.5*scale*26/88,1,1).data[0]);
+    });
+  });
+  expect(frames[1]).toEqual(frames[2]);
+  expect(frames[4]).toEqual(frames[0]);
+  for(const side of [0,1]){
+    expect(frames[1][side]).toBeGreaterThan(frames[0][side]);
+    expect(frames[3][side]).toBeGreaterThan(frames[1][side]);
+  }
+});

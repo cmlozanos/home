@@ -429,11 +429,22 @@
   }
 
   // Rear elevation: the tyre contact patches share the caller's baseline.
+  // Shared mount points in rear artwork units, relative to the rear axle.
+  const exhausts = garage.map((_,i) => ({xs:i%2 ? [-8,8] : [0], y:-10, radius:i%2 ? 4.7 : 6}));
+  const lamp = new Path2D('M11-23 L24-25 23-20 15-18Z');
+  function lights(c, color) {
+    c.save();
+    c.fillStyle=color;
+    c.fill(lamp);
+    c.scale(-1,1);
+    c.fill(lamp);
+    c.restore();
+  }
   function rear(c, index) {
     const [paint, shade, trim, , wing] = garage[index];
     const metal = gradient(c,0,-24,0,16,['#536685','#e3faff','#48536a','#19233b']);
     const enamel = gradient(c,-27,-30,54,8,[shade,paint,paint,shade]);
-    const tyre = gradient(c,0,-35,0,34,['#11182b','#485269','#242c40','#080c19']);
+    const tyre = gradient(c,0,-35,0,34,['#090e19','#343e51','#232d3e','#354052','#0a101d']);
     c.save();
     c.lineJoin = 'round';
     c.lineCap = 'round';
@@ -449,12 +460,17 @@
       oval(c,25,-40,4.5,4,white);
       shape(c,'M9-45 Q18-50 25-35 L19-29 8-34Z',paint,ink,2);
       shape(c,'M15-44 L21-36',null,trim,3);
-      shape(c,'M19-8 L29-29 M22-23 L31-9',null,'#9eafbd',3);
-      for (let j = 0; j < 4; j++) box(c,21+j,-15-j*3,6,1.5,trim);
+      shape(c,'M14-5 L32-30 M15-25 L32-6',null,ink,5);
+      shape(c,'M14-5 L32-30 M15-25 L32-6',null,metal,2);
+      c.save();c.translate(23,-15);c.rotate(.35);
+      box(c,-1.5,-10,3,20,'#b6d4dc');
+      for(let j=0;j<5;j++)box(c,-3,-7+j*3,6,1.6,trim);
+      c.restore();
       shape(c,'M27-27 Q28-35 34-35 H42 Q48-35 49-26 V-8 Q49-1 44-1 H31 Q26-1 26-8Z',tyre,'#080d1b',2);
-      for (const x of [32,41]) box(c,x,-33,1.6,31,'#0d1325');
-      box(c,29,-31,16,1.4,'#ffffff55');
-
+      for(const x of [32,41]){
+        box(c,x,-33,1.6,31,'#0d1325');box(c,x+1.6,-32,.6,26,'#8592a5');
+      }
+      shape(c,'M29-28 Q30-33 35-33 H41 Q46-33 47-28',null,'#8997aa',1.3);
       c.restore();
     }
     // Helmet seen from behind: padded collar, shell, air vents and team crest.
@@ -472,31 +488,44 @@
     c.restore();
     shape(c,'M-19-38 L-15-44 Q0-39 15-44 L19-38 14-21 H-14Z','#26324a',ink,2);
     for (const x of [-13,9]) box(c,x,-42,4,18,trim);
-    shape(c,'M-26-24 H26 L22-7 15-4 H-15 L-22-7Z',enamel,ink,2);
-    box(c,-14,-21,28,13,ink);
-    for (let y = -19; y <= -10; y += 3) box(c,-12,y,24,1,'#61718b');
-    for (const side of [-1,1]) {
-      box(c,side*18-2,-33,4,14,ink);
-      box(c,side*18-1,-32,1,12,'#99bdd0');
-      oval(c,side*20,-17,4.5,3.5,'#870f2d');
-      oval(c,side*20,-18,3.5,2,'#ff4053');
-      oval(c,side*20,-19,2,1,'#ffebbb');
+    // Vented engine cover, diffuser fins and recessed LED housings.
+    shape(c,'M-27-26 L-13-28 H13 L27-26 22-14 16-7 H-16 L-22-14Z',enamel,ink,2);
+    shape(c,'M-18-14 H18 L21-5 13-2 H-13 L-21-5Z','#101827',ink,1.5);
+    for(const x of [-17,-13,-3,3,13,17])box(c,x-1,-10,1.5,7,'#546479');
+    shape(c,'M-11-25 H11 L8-15 H-8Z',ink);
+    for(let i=0;i<3;i++)box(c,-9+i,-24+i*3,18-2*i,1.3,'#8496aa');
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      box(c,15,-34,3,9,metal);
+      shape(c,'M9-24 L26-27 24-18 14-16Z','#310d26',ink,1);
+      shape(c,'M16-14 L23-16 20-10Z',trim);
+      c.restore();
     }
-    for (const x of (index % 2 ? [-8,8] : [0])) {
-      const r = index % 2 ? 5 : 6.5;
-      oval(c,x,-11,r+1,r+1,ink);
-      oval(c,x,-12,r,r,metal);
-      oval(c,x,-12,r-2,r-2,'#080d1d');
-      oval(c,x,-11,r-3,1.2,'#ed6745');
+    lights(c,'#c22040');
+    const {xs,y,radius:r}=exhausts[index];
+    for(const x of xs){
+      const rim=gradient(c,x-r,y-r,2*r,2*r,['#445475','#f2fcff','#889bb6','#314365','#a9c6ce']);
+      oval(c,x,y,r+1,r+1,ink);
+      oval(c,x,y,r,r,rim);
+      oval(c,x,y,r-1.6,r-1.6,'#080d18');
+      oval(c,x,y+.8,r-2.4,r-2.6,'#243147');
+      oval(c,x,y,r-2.6,r-2.6,'#050811');
     }
-    // The plan-view wing profile doubles as a sculpted rear spoiler.
-    c.translate(0,-61);
-    c.scale(2.3,1.25);
+    // Keep each model's wing silhouette and inset the team stripe into its face.
+    c.translate(0,-63);
+    c.scale(2.22,1.25);
     shape(c,wing,gradient(c,0,20,0,9,[white,paint,shade]),ink,1.3);
-    box(c,-15,24.8,30,1.3,trim);
-    for (const x of [-17,17]) {
-      box(c,x-1,20,2,9,ink);
-      box(c,x-.6,21,1.2,6,paint);
+    c.save();c.clip(new Path2D(wing));
+    box(c,-18,24.8,36,1.3,trim);
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      shape(c,'M9 21 L12 29 M12 21 L15 29',null,trim,1.1);
+      c.restore();
+    }
+    c.restore();
+    for(const x of [-17,17]){
+      box(c,x-1.2,20,2.4,10,ink);
+      box(c,x-.65,21,1.3,7,paint);
     }
     c.restore();
   }
@@ -613,5 +642,5 @@
     c.restore();
   }
 
-  window.KartArt = { kart, track, rear, prop };
+  window.KartArt = { kart, track, rear, prop, exhausts, lights };
 })();

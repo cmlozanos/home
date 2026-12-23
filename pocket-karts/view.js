@@ -210,9 +210,53 @@
         ctx.fillStyle=offset?'#a3bed4':'#ffdc65';
         ctx.fillRect(side*43-2,-16-12*Math.sin(a),4,4*depth);
       }
-      if(p.braking){
-        ctx.fillStyle='#ff2417';ctx.beginPath();ctx.arc(20*side,-17,5,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle='#fff9d6';ctx.fillRect(20*side-3,-19,6,2.5);
+    }
+    ctx.restore();
+  }
+  // Paint the plume once. Its mouth is at the top centre of the texture.
+  const plume=document.createElement('canvas');
+  plume.width=64;plume.height=128;
+  const jet=plume.getContext('2d');
+  for(const [width,height,colors] of [
+    [31,128,['#3882ff55','#176cffb0','#245aff00']],
+    [20,106,['#ebffff','#44efff','#008cff00']],
+    [11,72,['#ffffff','#eaffff','#8cffff00']]
+  ]){
+    const gradient=jet.createLinearGradient(0,0,0,height);
+    colors.forEach((color,i)=>gradient.addColorStop(i/2,color));
+    jet.fillStyle=gradient;jet.beginPath();jet.moveTo(32,0);
+    for(const side of [1,-1]){
+      jet.bezierCurveTo(32+side*width,0,32+side*width,height*.3,32,height);
+      jet.lineTo(32,0);
+    }
+    jet.fill();
+  }
+  const effects=new WeakMap();
+  function rearEffects(p,motion){
+    const power=p.boosted ? .58+.42*Karts.clamp(p.speed/180,0,1) : 0;
+    let fx=effects.get(p);
+    if(!fx){
+      fx={time:p.time,brake:Number(p.braking),boost:power};effects.set(p,fx);
+    }
+    // Simulation time freezes during pause and educational challenges.
+    const dt=Math.max(0,p.time-fx.time);fx.time=p.time;
+    fx.brake+=(Number(p.braking)-fx.brake)*(1-Math.exp(-dt*24));
+    fx.boost=motion ? fx.boost+(power-fx.boost)*(1-Math.exp(-dt*(power?24:12))) : power;
+    if(fx.brake<.01 && fx.boost<.01)return;
+    ctx.save();ctx.scale(32/108,26/88);
+    const alpha=ctx.globalAlpha;
+    if(fx.brake>=.01){
+      ctx.globalAlpha=alpha*fx.brake;
+      KartArt.lights(ctx,'#ff583b');
+    }
+    if(fx.boost>=.01){
+      const {xs,y,radius}=KartArt.exhausts[p.car];
+      ctx.globalAlpha=alpha*fx.boost;
+      for(const x of xs){
+        const pulse=motion ? 1+.09*Math.sin(37*p.time+x) : 1;
+        const length=(12+34*fx.boost)*pulse;
+        const w=radius*2.8;
+        ctx.drawImage(plume,x-w/2,y-1,w,length);
       }
     }
     ctx.restore();
@@ -391,7 +435,7 @@
         }
         ctx.drawImage(rear.get(p.car),-16,-26,32,26);
         tyres(p,motion);
-        if(p.boosted){ctx.fillStyle='#5bfaff';for(const x of [-7,7]){ctx.beginPath();ctx.moveTo(x-2,-4);ctx.lineTo(x,4);ctx.lineTo(x+2,-4);ctx.fill();}}
+        rearEffects(p,motion);
       }
       ctx.restore();
     }
