@@ -151,7 +151,7 @@
       }
     }
     if(id===3) {
-      for(const y of [-465,465]) {
+      for(const y of [-765,765]) {
         box(0,y,126,1210,2,2,'314264');
         for(let x=-600;x<=600;x+=200) {
           box(x,y,106,3,3,20,'354168');box(x,y,82,37,26,26,'e22c40');box(x,y,93,38,27,11,'263d6e');
@@ -160,7 +160,7 @@
       }
     }
     if(id===2) {
-      for(const y of [-475,475]) {
+      for(const y of [-790,790]) {
         for(const x of [-100,100])mesa(x,y,84,152);
         box(0,y,142,285,84,37,'cb6432');box(0,y,179,302,91,11,'ffb857');
       }
@@ -172,24 +172,24 @@
       }
     }
     if(id===10) {
-      for(const y of [-440,440]) {
+      for(const y of [-720,720]) {
         for(let x=-600;x<=600;x+=120)box(x,y,0,11,15,85,'394451');
         for(const z of [67,84])box(0,y,z,1200,16,12,'fcb734');
       }
     }
     if(id===11) {
-      for(const y of [-382,382])for(let x=-300;x<=300;x+=100) {
+      for(const y of [-675,675])for(let x=-300;x<=300;x+=100) {
         box(x,y,0,98,56,39,'e5eafa');box(x,y,30,99,57,8,'de203f');
         for(const j of [-30,0,30])box(x+j,y,0,25,57,24,'233249');
       }
     }
     for(let i=0;i<950;i++) {
-      const x=random()*1600-800,y=random()*1400-700,r=3+random()*19;
+      const x=random()*2000-1000,y=random()*1600-800,r=3+random()*19;
       const color=id===1?'7af8ef':id===4?'ff6326':ground;
       face([x-r,y,0],[x+r,y,0],[x,y+1+random()*4,0],color,.74+random()*.6);
     }
-    for(let i=0;i<24;i++) {
-      const a=i*tau/24, x=870*Math.cos(a),y=790*Math.sin(a),h=70+random()*125;
+    for(let i=0;i<36;i++) {
+      const a=i*tau/36, x=1430*Math.cos(a),y=1240*Math.sin(a),h=70+random()*125;
       switch(id) {
         case 0: tower(x,y,0,185,28,h*.75,'508758');break;
         case 1: if(i%3) island(x,y,66+random()*62,h*.74);break;
@@ -208,11 +208,11 @@
         else tower(x,y,0,160,0,h,'51273b',8);
       }
     }
-    for(let i=0;i<120;i+=3) {
+    for(let i=0;i<120;i++) {
       const p=state.points[i],next=state.points[(i+1)%120];
       const a=Math.atan2(next.y-p.y,next.x-p.x);
       for(const side of [-1,1]) {
-        if(random()<.34)continue;
+        if(random()<.49)continue;
         const offset=side*(112+random()*72),x=p.x-offset*Math.sin(a),y=p.y+offset*Math.cos(a);
         if(Karts.nearest(x,y,state.points).distance<108)continue;
         const h=27+random()*39;
@@ -237,7 +237,7 @@
           }break;
           case 9: if(i%15===0)temple(x,y,h);else {palm(x,y,h);palm(x-19,y+11,h*.65);pine(x+19,y,h*.48,false);}break;
           case 10: factory(x,y,h);break;
-          case 11: if(i%12===0)stand(x,y,h);else {
+          case 11: if(i%6===0)stand(x,y,h);else {
             box(x,y,0,2,2,h,'233148');box(x,y,h,18,12,6,'fff9bd');
           }break;
         }

@@ -5,7 +5,7 @@ test.use({trace:'off'});
 for (const [slug, debug] of [['nitro-highway', '__highway'], ['pocket-karts', '__karts']]) {
   test(slug + ': finishes a real race with keyboard and opens next circuit', async ({ page }, testInfo) => {
     test.skip(!['tablet', 'chrome95'].includes(testInfo.project.name), 'Full race is exercised on current and genuine legacy Chromium.');
-    test.setTimeout(125000);
+    test.setTimeout(slug==='pocket-karts'?165000:125000);
     await page.addInitScript(() => { Math.random = () => .18; });
     await page.goto(slug + '/?test=1'); await page.locator('#play').click();
     if (slug === 'nitro-highway') {
@@ -13,12 +13,13 @@ for (const [slug, debug] of [['nitro-highway', '__highway'], ['pocket-karts', '_
       await expect.poll(() => page.evaluate(() => window.__highway.finished), { timeout: 95000 }).toBe(true);
       await page.keyboard.up(' ');
     } else {
-      const deadline = Date.now() + 95000; let held = '';
+      await page.keyboard.down('ArrowUp');
+      const deadline = Date.now() + 145000; let held = '';
       while (Date.now() < deadline) {
         const command = await page.evaluate(() => {
           const state = window.__karts;
           if (state.finished) return 'finished';
-          const points = Karts.course(state.track), n = Karts.nearest(state.x, state.y, points), target = points[(n.index + 6) % 120];
+          const points = Karts.course(state.track), n = Karts.nearest(state.x, state.y, points), target = points[(n.index + 2) % 120];
           const a = Math.atan2(target.y - state.y, target.x - state.x) - state.angle, delta = Math.atan2(Math.sin(a), Math.cos(a));
           return delta < -.04 ? 'ArrowLeft' : delta > .04 ? 'ArrowRight' : '';
         });
@@ -27,6 +28,7 @@ for (const [slug, debug] of [['nitro-highway', '__highway'], ['pocket-karts', '_
         await page.waitForTimeout(60);
       }
       if (held) await page.keyboard.up(held);
+      await page.keyboard.up('ArrowUp');
       expect(await page.evaluate(() => window.__karts.finished)).toBe(true);
       expect(await page.evaluate(() => window.__karts.gates)).toBe(24);
     }

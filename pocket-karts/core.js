@@ -28,25 +28,46 @@
     { name: 'Cometa', color: '#ffffff', speed: 157, grip: 8.5 }
   ];
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  // Clockwise control polygons, starting on the home straight. Collinear
+  // triples give breathing room; alternating offsets introduce gentle esses.
+  const routes = [
+    [[9,0],[9,5],[6,6],[0,6],[-7,6],[-9,3],[-9,-4],[-5,-6],[1,-5],[7,-6],[9,-4]],
+    [[9,0],[9,5],[4,7],[0,3],[-4,4],[-8,7],[-10,1],[-8,-5],[-2,-6],[5,-6],[9,-4]],
+    [[9,0],[9,6],[3,6],[-1,3],[-8,4],[-10,0],[-7,-6],[-3,-7],[2,-3],[7,-6],[9,-4]],
+    [[9,0],[9,6],[3,7],[-1,4],[-5,7],[-10,4],[-6,-1],[-10,-5],[-4,-7],[3,-6],[9,-4]],
+    [[9,0],[9,5],[5,7],[0,5],[-6,7],[-10,3],[-5,0],[-9,-4],[-5,-7],[1,-4],[6,-7],[9,-4]],
+    [[9,0],[9,6],[3,6],[2,1],[-3,2],[-4,6],[-10,6],[-10,-6],[-3,-6],[4,-6],[9,-6]],
+    [[9,0],[9,7],[2,7],[0,3],[-3,3],[-5,7],[-10,5],[-10,-5],[-4,-7],[-2,-3],[3,-3],[5,-7],[9,-5]],
+    [[9,0],[9,5],[4,7],[-2,3],[-7,7],[-11,2],[-6,-2],[-5,-7],[1,-6],[3,-1],[7,-6],[9,-4]],
+    [[9,0],[9,5],[5,7],[1,2],[-3,7],[-9,5],[-6,0],[-10,-4],[-5,-7],[0,-3],[5,-7],[9,-5]],
+    [[9,0],[9,5],[4,7],[1,4],[-2,7],[-8,7],[-9,3],[-4,0],[-10,-4],[-6,-7],[0,-4],[6,-7],[9,-5]],
+    [[9,0],[9,6],[1,6],[-1,1],[-6,2],[-6,7],[-11,5],[-11,-5],[-5,-6],[0,-6],[2,-2],[6,-3],[9,-4]],
+    [[9,0],[9,6],[3,7],[0,3],[-4,7],[-10,6],[-10,1],[-4,0],[-5,-3],[-8,-7],[-2,-8],[2,-4],[7,-7],[9,-4]]
+  ];
   function course(track) {
-    var points = [];
-    for (var i = 0; i < 120; i++) {
-      var a = i / 120 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), px, py;
-      switch (track) {
-        case 0: px = 305*x; py = 210*y; break;
-        case 1: px = x*(300 + 50*Math.cos(2*a)); py = 185*y; break;
-        case 2: px = x*(280 + 35*Math.sin(3*a)); py = y*(205 + 20*Math.cos(2*a)); break;
-        case 3: px = 286*x + 40*Math.sin(2*a); py = 186*y + 24*Math.cos(3*a); break;
-        case 4: px = 300*x + 36*Math.cos(2*a); py = 182*y - 30*Math.sin(2*a); break;
-        case 5: px = 305*x - 22*Math.cos(3*a); py = 190*y + 18*Math.sin(3*a); break;
-        case 6: px = x*(290 - 24*Math.cos(4*a)); py = y*(202 - 20*Math.cos(4*a)); break;
-        case 7: px = 307*x + 34*Math.sin(3*a); py = 175*y + 36*x; break;
-        case 8: px = x*(290 + 21*Math.sin(5*a)); py = y*(190 + 16*Math.sin(5*a)); break;
-        case 9: px = 276*x - 48*Math.sin(2*a); py = 185*y + 26*Math.sin(3*a); break;
-        case 10: px = 312*x - 28*Math.cos(3*a); py = 178*y + 24*Math.cos(2*a); break;
-        case 11: px = 302*x + 10*Math.cos(3*a); py = 192*y + 14*Math.sin(2*a) - 10*Math.cos(4*a); break;
+    // Periodic cubic B-spline: continuous position, tangent and curvature
+    // across every join, including the finish. Resample by arc length so the
+    // same look-ahead and twelve checkpoints work on every layout.
+    const route=routes[track], count=route.length, samples=[];
+    let length=0;
+    for(let i=0;i<=count*32;i++) {
+      const j=Math.floor(i/32), t=i%32/32, u=1-t;
+      const weights=[u*u*u,4-6*t*t+3*t*t*t,4-6*u*u+3*u*u*u,t*t*t];
+      let x=0,y=0;
+      for(let k=0;k<4;k++) {
+        const point=route[(j+k+count-1)%count];
+        x+=point[0]*weights[k]/6;y+=point[1]*weights[k]/6;
       }
-      points.push({ x: px, y: py });
+      if(i)length+=Math.hypot(x-samples[i-1].x,y-samples[i-1].y);
+      samples.push({x,y,length});
+    }
+    const points=[], scale=(4550+track*20)/length;
+    let next=1;
+    for(let i=0;i<120;i++) {
+      const distance=i*length/120;
+      while(samples[next].length<distance)next++;
+      const a=samples[next-1],b=samples[next],f=(distance-a.length)/(b.length-a.length);
+      points.push({x:(a.x+f*(b.x-a.x))*scale,y:(a.y+f*(b.y-a.y))*scale});
     }
     return points;
   }
@@ -76,6 +97,8 @@
     var forward = s.vx*cos + s.vy*sin, lateral = s.vy*cos - s.vx*sin;
     var top = limit === undefined ? c.speed * (input.assist ? .88 : 1) : limit;
     var engine = s.boosted ? 205 : s.car === 3 ? 137 : 112;
+    if(s.level===0)engine*=.52+.26*clamp(s.speed/90,0,1);
+    if(s.level===2)engine*=1.1;
     // Brake to zero before engaging the opposite gear. A falling speed limit
     // dissipates momentum progressively, including on turbo and draft exit.
     s.braking = input.brake ? forward > 0 : (!!throttle && forward < 0) || forward > top + 1;
@@ -106,7 +129,7 @@
     s.vx = cos*along - sin*lateral;
     s.vy = sin*along + cos*lateral;
     s.x += s.vx * dt; s.y += s.vy * dt;
-    var n = nearest(s.x, s.y, s.points); s.offroad = n.distance > 39;
+    var n = nearest(s.x, s.y, s.points); s.offroad = n.distance > 45;
     if (s.offroad) {
       var drag = Math.exp(-(s.car === 4 ? 1.05 : s.mode && s.track === 9 ? 2.2 : 1.5) * dt);
       s.vx *= drag; s.vy *= drag;
@@ -132,7 +155,10 @@
     s.roll += ((s.x-x)*cos + (s.y-y)*sin)/wheelRadius;
     var target = s.points[s.next * 10];
     var afterTarget = s.points[(s.next * 10 + 1) % 120], tx = afterTarget.x - target.x, ty = afterTarget.y - target.y;
-    if (dt > 0 && s.vx * tx + s.vy * ty > 0 && Math.hypot(s.x - target.x, s.y - target.y) < 47) { s.gates++; if (s.next === 0) s.laps++; s.next = (s.next + 1) % 12; }
+    // Cross the checkpoint plane, not a circle that ends the lap before the arch.
+    var before=(x-target.x)*tx+(y-target.y)*ty;
+    var after=(s.x-target.x)*tx+(s.y-target.y)*ty;
+    if (before < 0 && after >= 0 && Math.hypot(s.x-target.x,s.y-target.y)<65) { s.gates++; if (s.next === 0) s.laps++; s.next = (s.next + 1) % 12; }
     s.speed = Math.hypot(s.vx, s.vy);
     if (s.laps >= 2 && s.mode !== 'free') s.finished = true;
   }
@@ -150,13 +176,13 @@
     }
     if (mode === 'quick' || mode === 'cup') {
       // Give the first circuits more room for mistakes, then build up to the Grand Prix.
-      var fieldPace = level === 0 ? 132 + 14*t/(tracks.length-1) : level === 1 ? 144 : 165;
+      var fieldPace = level === 0 ? 84 + 12*t/(tracks.length-1) : level === 1 ? 126 : 154;
       for (var i = 0; i < 5; i++) {
         var r = make(t, (c + i + 1) % cars.length);
         r.points = s.points;
         r.lane = i % 2 ? -23 : 23;
-        r.position = -2 - 4 * Math.floor(i / 2);
-        r.pace = fieldPace - i*5 + (cars[r.car].speed - 155)*.15;
+        r.position = -1 - 1.3 * Math.floor(i / 2);
+        r.pace = fieldPace - i*(level===0?2:4) + (cars[r.car].speed - 155)*.15;
         placeRival(r); s.rivals.push(r);
       }
     }
@@ -178,17 +204,16 @@
     if (r.finished) return;
     r.time += dt;
     var i = Math.floor(r.position), a = r.points[(i+120)%120], b = r.points[(i+121)%120];
-    var ahead = r.points[(i+126)%120];
+    var ahead = r.points[(i+123)%120];
     var bend = Math.sin(Math.atan2(ahead.y-b.y, ahead.x-b.x)-r.angle);
-    var x = r.x, y = r.y, desired = r.pace*(1 - .24*Math.abs(bend));
+    var x = r.x, y = r.y, desired = r.pace*(1 - .17*Math.abs(bend));
     r.braking = r.speed > desired;
     r.speed += clamp(desired-r.speed, -220*dt, 102*dt);
     r.steering = clamp(Math.atan(2*wheelbase*bend/Math.hypot(ahead.x-a.x,ahead.y-a.y))/maxLock,-1,1);
     r.position += dt*r.speed / Math.hypot(b.x-a.x, b.y-a.y);
     placeRival(r);
     r.roll += ((r.x-x)*Math.cos(r.angle) + (r.y-y)*Math.sin(r.angle))/wheelRadius;
-    var target = r.points[r.next*10];
-    if (r.position > (r.gates+1)*10-8 && Math.hypot(r.x-target.x,r.y-target.y)<47) {
+    if (r.position >= (r.gates+1)*10) {
       r.gates++; r.next = (r.next+1)%12;
       r.laps = Math.floor(r.gates/12);
       r.finished = r.laps === 2;
@@ -217,24 +242,24 @@
     var manual = steering(input), steer = manual, auto = s.level === 0;
     // A short counter-steer allows a novice to leave a wall without a teleport.
     if (s.level === 1 && s.offroad && !input.brake) {
-      var guide = nearest(s.x,s.y,s.points), future = s.points[(guide.index+4)%120];
+      var guide = nearest(s.x,s.y,s.points), future = s.points[(guide.index+2)%120];
       var turn = Math.atan2(future.y-s.y,future.x-s.x)-s.angle;
       steer = clamp(manual + .35*Math.sin(turn),-1,1);
     }
     var throttle = input.throttle || input.assist || auto;
-    var limit = cars[s.car].speed;
+    var limit = cars[s.car].speed*(s.level===1 ? .85 : 1);
     var n = auto || s.track === 7 || s.track === 10 ? nearest(s.x,s.y,s.points) : null;
     if (auto) {
       // Let children lift their fingers to find the next control.
       s.idle = manual || input.brake || input.throttle || input.turbo || input.drift ? 0 : s.idle + dt;
-      var aim = s.points[(n.index+5)%120];
+      var aim = s.points[(n.index+2)%120];
       var error = Math.atan2(aim.y-s.y,aim.x-s.x)-s.angle;
       error = Math.atan2(Math.sin(error),Math.cos(error));
       // Preserve steering authority near the centre; protect the outside edge.
       var influence = .35 * clamp(1-n.distance/35, 0, 1);
       steer = clamp(error*3.5 + influence*manual,-1,1);
       // Coast to a stop without input; steer back to the ribbon at low speed.
-      limit = Math.min(limit, 142 - Math.min(85, Math.abs(error)*68 + n.distance*.8));
+      limit = Math.min(limit, (142 - Math.min(72, Math.abs(error)*68 + n.distance*.8))*.65);
       if (s.idle > learnerTimeout && n.distance < 30) { throttle = false; limit = Math.max(0, s.speed-110*dt); }
     }
     s.drifts = (!!input.drift || (auto && Math.abs(manual)>.8)) && Math.abs(manual)>.1 && s.speed>55 && !s.offroad && !s.jump;
@@ -245,7 +270,7 @@
     else if (!input.turbo) s.turbo = Math.min(1, s.turbo + recharge*dt);
     // Learner braking still limits corner entry under boost. Track strips and
     // drafting remain useful even at the assisted cruise speed.
-    if (s.boosted) limit = auto ? Math.min(156, limit*1.28) : limit*1.32;
+    if (s.boosted) limit = auto ? Math.min(156*.65, limit*1.28) : limit*1.32;
     if (s.track === 10 && n.index >= 24 && n.index < 32) limit *= 1.15;
     if (s.drafting) limit *= 1.08;
     step(s, { throttle: throttle, brake: input.brake, steer: steer }, dt, limit);

@@ -35,7 +35,7 @@ for(const mode of ['math','letters','words','memory']) test(`pocket-karts: ${mod
   await page.goto('pocket-karts/?test=1');
   await page.selectOption('#mode',mode);await page.click('#play');
   await page.keyboard.down('ArrowUp');
-  await expect(page.locator('#school')).toBeVisible({timeout:16000});
+  await expect(page.locator('#school')).toBeVisible({timeout:38000});
   await page.keyboard.up('ArrowUp');
   const time=await page.evaluate(()=>__karts.time);
   await page.waitForTimeout(200);
@@ -95,7 +95,7 @@ for(const spatial of [false,true])test(`pocket-karts: ${spatial?'WebGL':'Canvas'
   });
   if(spatial){
     expect(results.error).toBe(0);
-    expect(results.horizon).toBeCloseTo(page.viewportSize().width<page.viewportSize().height?.32:.43);
+    expect(results.horizon).toBeCloseTo(page.viewportSize().width<page.viewportSize().height?.44:.55);
   }
   expect(results.sky).toHaveLength(spatial?0:8);
   expect(results.seat).toHaveLength(8);
@@ -300,24 +300,24 @@ test('pocket-karts: finish posts meet both shoulders on curved approaches',async
   const gaps=await page.evaluate(()=>{
     const ctx=document.querySelector('#circuit').getContext('2d');
     const scale=Math.min(innerWidth*.008,innerHeight*.009);
-    const horizon=innerHeight*(innerWidth<innerHeight?.34:.285);
+    const horizon=innerHeight*(innerWidth<innerHeight?.28:.225);
     const base=innerHeight*(innerWidth<innerHeight?.73:.81);
     const missing=[];
     for(let track=0;track<12;track++){
       const s=Karts.race(track,0,0,'time');
       const [line,next]=s.points,prev=s.points[119];
       const normal=Math.atan2(next.y-prev.y,next.x-prev.x)+Math.PI/2;
-      for(const index of [109,113]){
+      for(const index of [116,118]){
         Object.assign(s,s.points[index]);
         s.angle=Math.atan2(line.y-s.y,line.x-s.x);
         KartView.reset();KartView.draw(s,true,false,false,true,0);
-        for(const offset of [-50.5,50.5]){
+        for(const offset of [-58.5,58.5]){
           const depth=84+Math.hypot(line.x-s.x,line.y-s.y)+offset*Math.cos(normal-s.angle);
           const k=84/depth;
           const x=innerWidth/2+offset*Math.sin(normal-s.angle)*scale*k;
           const y=horizon+(base-horizon-3*scale)*k;
           const [r,g,b]=ctx.getImageData(x,y,1,1).data;
-          // On the tight volcano bend the approach fade has already started.
+          // Allow only the actual fade near the line.
           const distance=Math.hypot(line.x-s.x,line.y-s.y);
           const alpha=Math.min(1,3*distance/(84+distance)-.35);
           // The pixel behind the translucent post can be a curb, stud or asphalt.

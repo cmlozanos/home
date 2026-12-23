@@ -1,8 +1,14 @@
-# Mini Karts 4.0.2 · Family V2
+# Mini Karts 4.1.0 · Family V2
 
 [Jugar](https://cmlozanos.github.io/home/pocket-karts/) · [Licencias](THIRD_PARTY.md) · [Pictogramas](READING_ASSETS.md)
 
 Elige un vehículo, un circuito, la modalidad y las ayudas. Toca directamente uno de los ocho karts y uno de los doce circuitos. En pantallas compactas la cabecera de cada grupo indica el nombre elegido. Cada miniatura combina la carrocería o el trazado real con un elemento distintivo del escenario. Sigue las marcas amarillas: tu kart permanece centrado en la parte inferior, visto desde atrás. El minimapa sitúa al resto de pilotos.
+
+## Circuitos 4.1
+
+Los doce trazados enlazan rectas y curvas progresivas mediante splines cúbicas cerradas, remuestreadas en 120 puntos por distancia. Calzada de 90 unidades (antes 78). La cámara anticipa las curvas en Aprendiz y Piloto sin girar el horizonte. Los límites de referencia son 65 % en Aprendiz, 85 % en Piloto y 100 % en Experto, antes de turbo, rebufo y bandas. El ritmo de los rivales depende del nivel y en Aprendiz aumenta con la pista.
+
+Objetivos de primera vuelta con Fresa sin turbo: 45–60 s, 35–45 s y 25–35 s respectivamente. `make check` valida estos intervalos con gas continuo, volante asistido en Aprendiz y dirección proporcional en los otros niveles. No son límites de tiempo. Los récords anteriores se conservan en el dispositivo y no compiten con los de las nuevas pistas.
 
 ## Conducción
 
@@ -25,7 +31,7 @@ Letras, Palabras, Matemáticas y Memoria paran la simulación tres veces. La dif
 
 ## Arte, rendimiento y pruebas
 
-Carretera y pilotos en Canvas 2D con perspectiva trasera, horizonte fijo y sin zoom por velocidad. En carrera se proyectan los bordes de los mismos 120 puntos físicos. Se suaviza el rumbo por el arco corto incluso con movimiento reducido; no hay balanceo de la pantalla. El salto solo eleva al kart. El minimapa permanece orientado al circuito. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-4.0.2` es independiente; completar la primera carga con red.
+Carretera y pilotos en Canvas 2D con perspectiva trasera, horizonte fijo y sin zoom por velocidad. En carrera se proyectan los bordes de los mismos 120 puntos físicos. Se suaviza el rumbo por el arco corto incluso con movimiento reducido; no hay balanceo de la pantalla. El salto solo eleva al kart. El minimapa permanece orientado al circuito. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-4.1.0` es independiente; completar la primera carga con red.
 
 Desde `pocket-karts/`, `make check` comprueba sintaxis y modelo (96 combinaciones base y 288 competitivas, recuperación, atajos, turbo y recogida). Desde `home/`, con el entorno Playwright existente, `npx --no-install playwright test tests/mini-karts.spec.cjs tests/new-racing.spec.cjs tests/racing-finish.spec.cjs tests/v2/fit.spec.cjs --project=tablet -g pocket-karts`. `?test=1` expone una instantánea de lectura, no permite desbloqueo ni modificar la carrera. Emular no certifica Android físico.
 
@@ -38,7 +44,7 @@ Desde `pocket-karts/`, `make check` comprueba sintaxis y modelo (96 combinacione
 
 El [índice de circuitos de la saga](https://www.mariowiki.com/Course_(Mario_Kart_series)) reúne las entregas principales desde Super Mario Kart hasta World, circuitos recuperados, variantes de Tour, arenas, arcade y Live. [Nintendo](https://mariokart8.nintendo.com/booster-course-pass/) confirma las 48 pistas adicionales de 8 Deluxe. Revisión del inventario y de sus familias de diseño, no una partida ni una inspección visual de cada variante. Los recorridos por secciones de 7 y 8 y las variantes de Tour y World muestran por qué un paisaje por sí solo no basta para indicar el camino.
 
-Aplicación original: la miniatura muestra el trazado y un hito del entorno. En carrera, flechas en el exterior de las curvas pronunciadas, asfalto por ambiente y pórtico de meta a cuadros. Desde 4.0.2 los dos postes se proyectan sobre los márgenes de la línea de meta con su propia profundidad. El pórtico se desvanece al pasar. No se han cambiado los 120 puntos de cada circuito, clasificación, récords ni ayudas: en las pruebas de trazados más cerrados había combinaciones que no llegaban a meta. No se copiaron mapas ni imágenes. Los cuatro pedales usan SVG locales con texto; la barra inferior de Turbo muestra su carga. El garaje reutiliza sus veinte miniaturas sin regenerarlas al seleccionar.
+Aplicación original: la miniatura muestra el trazado y un hito del entorno. En carrera, flechas en el exterior de las curvas pronunciadas, asfalto por ambiente y pórtico de meta a cuadros. Desde 4.0.2 los dos postes se proyectan sobre los márgenes de la línea de meta con su propia profundidad. El pórtico se desvanece al pasar. En 3.3 no se cambiaron los 120 puntos de cada circuito, clasificación, récords ni ayudas: en las pruebas de trazados más cerrados había combinaciones que no llegaban a meta. No se copiaron mapas ni imágenes. Los cuatro pedales usan SVG locales con texto; la barra inferior de Turbo muestra su carga. El garaje reutiliza sus veinte miniaturas sin regenerarlas al seleccionar.
 
 
 ### Escenarios 4.0

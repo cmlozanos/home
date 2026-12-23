@@ -140,7 +140,7 @@
   function resize(){KartView.resize();draw();}
   addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);
   addEventListener('familyv2:appearance',()=>draw());
-  function timeKey(){return `mini-karts:best:${selectedTrack}:${level}`;}
+  function timeKey(){return `mini-karts:best:4.1:${selectedTrack}:${level}`;}
   function best(){try{return Number(localStorage.getItem(timeKey())) || Infinity;}catch(_){return Infinity;}}
   function menu(){
     s=K.make(selectedTrack,selectedCar);

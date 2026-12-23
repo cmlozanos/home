@@ -42,6 +42,10 @@
     points.forEach((p,i) => i ? c.lineTo(p.x,p.y) : c.moveTo(p.x,p.y));
     c.closePath();
   }
+  // The selector and garage atlas use the same reduced route, not the race scale.
+  function overview(points){
+    return points.map(p=>({x:p.x*.39,y:p.y*.39}));
+  }
   function preview(image,index,isCar) {
     image.width = 200; image.height = 200;
     const c = image.getContext('2d');
@@ -51,7 +55,7 @@
       c.drawImage(sprite(index),-80,-100,160,200);
     } else {
       // Draw the same route and an original landmark from this circuit, once per tile.
-      const track = Karts.tracks[index], points=Karts.course(index);
+      const track = Karts.tracks[index], points=overview(Karts.course(index));
       const backdrop=c.createLinearGradient(0,-98,0,98);
       backdrop.addColorStop(0,track.ground);backdrop.addColorStop(1,'#102b41');
       c.fillStyle=backdrop;c.beginPath();c.arc(0,0,98,0,2*Math.PI);c.fill();
@@ -73,7 +77,8 @@
     world.width = Math.round(1200*scale); world.height = Math.round(960*scale);
     const c = world.getContext('2d');
     c.translate(world.width/2,world.height/2); c.scale(scale,scale);
-    c.save(); KartArt.track(c,s.track,s.points,night); c.restore();
+    const points=overview(s.points);
+    c.save(); KartArt.track(c,s.track,points,night); c.restore();
     // Blend into the surrounding ground when the short axis exposes the edge of the atlas.
     const ground=night?'#12273c':Karts.tracks[s.track].ground;
     for (const sign of [-1,1]) {
@@ -91,25 +96,25 @@
     if (s.track===10 || s.track===7) {
       const first=s.track===10?24:50;
       for(let i=first;i<first+7;i++) {
-        const p=s.points[i], q=s.points[i+1];
+        const p=points[i], q=points[i+1];
         c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(q.y-p.y,q.x-p.x));
         c.fillStyle=i%2?'#f8ffac99':'#3ee1f599';c.fillRect(-4,-33,8,66);c.restore();
       }
     }
     for(let i=5;i<120;i+=10) {
-      const p=s.points[i], q=s.points[i+1];
+      const p=points[i], q=points[i+1];
       c.save(); c.translate(p.x,p.y); c.rotate(Math.atan2(q.y-p.y,q.x-p.x));
       c.beginPath(); c.moveTo(-5,-10); c.lineTo(5,0); c.lineTo(-5,10);
       c.strokeStyle = '#ffdd65'; c.lineWidth = 4; c.stroke(); c.restore();
     }
   }
   function minimap(s) {
-    map.clearRect(0,0,240,170); map.save(); map.translate(120,85); map.scale(.29,.29);
-    outline(map,s.points); map.lineWidth=22; map.strokeStyle='#b1d3dd'; map.stroke();
+    map.clearRect(0,0,240,170); map.save(); map.translate(120,85); map.scale(.12,.12);
+    outline(map,s.points); map.lineWidth=53; map.strokeStyle='#b1d3dd'; map.stroke();
     for(const r of [...s.rivals,s]) {
-      map.beginPath(); map.arc(r.x,r.y,r===s?28:17,0,2*Math.PI);
+      map.beginPath(); map.arc(r.x,r.y,r===s?65:40,0,2*Math.PI);
       map.fillStyle=r===s?'#dfff64':Karts.cars[r.car].color; map.fill();
-      map.lineWidth=7; map.strokeStyle='#0c2134'; map.stroke();
+      map.lineWidth=16; map.strokeStyle='#0c2134'; map.stroke();
     }
     map.restore();
   }
@@ -166,18 +171,18 @@
       const angle=Math.atan2(next.y-prev.y,next.x-prev.x);
       const nx=-Math.sin(angle), ny=Math.cos(angle);
       markers.push({x:p.x,y:p.y,nx,ny});
-      if(i%4===0){
-        const exit=points[(i+6)%120];
+      if(i%2===0){
+        const exit=points[(i+4)%120];
         const bend=Math.sin(Math.atan2(exit.y-next.y,exit.x-next.x)-angle);
-        if(Math.abs(bend)>.23){
+        if(Math.abs(bend)>.19){
           const dir=Math.sign(bend);
           signs.push({x:p.x-nx*70*dir,y:p.y-ny*70*dir,dir,angle});
         }
       }
-      if(!spatial && i%3===0) for(const side of [-1,1]) {
+      if(!spatial) for(const side of [-1,1]) {
         const offset=side*(98+(i*17+side*12)%33);
         const x=p.x+nx*offset,y=p.y+ny*offset;
-        if(Karts.nearest(x,y,points).distance>78) scenery.push({x,y,variant:(i/3+(side+1))%3});
+        if(Karts.nearest(x,y,points).distance>78) scenery.push({x,y,variant:(i+(side+1))%3});
       }
     });
     if(!spatial)for(let i=0;i<3;i++) props[i]=bitmap(240,224,c=>KartArt.prop(c,s.track,i,night));
@@ -262,7 +267,7 @@
     ctx.restore();
   }
   function wake(s,scale,base){
-    const pace=Karts.clamp((s.speed-78)/110,0,1);
+    const pace=Karts.clamp((s.speed-78)/110,0,1)*(s.level===0?.3:1);
     if(!pace || s.jump) return;
     ctx.save();ctx.translate(w/2,base);
     // Peripheral streaks follow the road, never the horizon or controls.
@@ -281,15 +286,25 @@
   const asphalt=['#485764','#435772','#624e59','#7396ac','#393343','#272c4f',
     '#525262','#333356','#66516c','#465558','#394453','#41495c'];
   function race(s,night,motion,dt){
-    const horizon=h*(w<h?.34:.285), base=h*(w<h?.73:.81);
+    const learner=s.level===0, pilot=s.level===1;
+    const horizon=h*((w<h?.34:.285)-(learner?.06:pilot?.03:0)), base=h*(w<h?.73:.81);
     const scale=Math.min(w*.008,h*.009), back=84;
     const ground=night?'#284356':Karts.tracks[s.track].ground;
 
     if(heading===undefined) heading=s.angle;
-    const delta=Math.atan2(Math.sin(s.angle-heading),Math.cos(s.angle-heading));
+    // Lead the bend slightly while travelling forward. Do not pan a stopped
+    // kart or chase the racing line when reversing or looking away from it.
+    let target=s.angle;
+    if(s.speed>0 && (learner || pilot) && s.vx*Math.cos(s.angle)+s.vy*Math.sin(s.angle)>0){
+      const n=Karts.nearest(s.x,s.y,s.points);
+      const ahead=s.points[(n.index+3)%120];
+      const turn=Math.atan2(ahead.y-n.y,ahead.x-n.x)-s.angle;
+      if(Math.cos(turn)>.5)target+=Math.sin(turn)*(learner?.38:.22)*Math.min(1,s.speed/75);
+    }
+    const delta=Math.atan2(Math.sin(target-heading),Math.cos(target-heading));
     const tick=Math.min(dt,.05);
-    const rate=motion?2.1:1.9;
-    heading+=Karts.clamp(delta*(1-Math.exp(-tick*(motion?5.8:4.8))),-rate*tick,rate*tick);
+    const rate=learner?1.28:pilot?1.8:motion?2.1:1.9;
+    heading+=Karts.clamp(delta*(1-Math.exp(-tick*(learner?3.8:pilot?4.6:motion?5.8:4.8))),-rate*tick,rate*tick);
     const cos=Math.cos(heading), sin=Math.sin(heading);
     const spatial=window.KartScenery?.(canvas,s,night,w,h,horizon,base,back*scale,cos,sin);
     panorama(s,night,horizon,ground,spatial);
@@ -326,7 +341,7 @@
     const sections=[];
     for(let i=0;i<120;i++){
       const a=rows[i],b=rows[(i+1)%120],z=(a.mid.depth+b.mid.depth)/2;
-      if(z<near-75 || z>520 || Math.abs(a.mid.side)>w*z/(2*scale*back)+110)continue;
+      if(z<near-75 || z>780 || Math.abs(a.mid.side)>w*z/(2*scale*back)+110)continue;
       sections.push({a,b,z,i});
     }
     sections.sort((a,b)=>b.z-a.z);
@@ -339,14 +354,14 @@
       }
       const band=(l,r,color)=>patch([back(l),back(r),b.at(r),b.at(l)],color);
       band(-65,65,night?'#514866':Karts.tracks[s.track].edge);
-      band(-47,47,i%2?curb:'#fff6df');
-      band(-40,40,'#203045');
-      band(-39,39,asphalt[s.track]);
+      band(-53,53,i%2?curb:'#fff6df');
+      band(-46,46,'#203045');
+      band(-45,45,asphalt[s.track]);
       band(-29,29,night?'#0b133955':'#08183621');
       // Raised edge studs and short rubber seams provide fixed distance references.
       if(z<220){
         for(const side of [-1,1]){
-          const p=a.at(51*side);
+          const p=a.at(57*side);
           if(p.depth<near)continue;
           const q=project(p);
           ctx.fillStyle=night?'#a6ffff':'#24344d';
@@ -363,7 +378,7 @@
       if(i===0){
         // A double checker strip is readable from either direction.
         for(let j=0;j<12;j++){
-          const l=-39+j*6.5, r=l+6.5;
+          const l=-45+j*7.5, r=l+7.5;
           const mid=n=>({side:(a.at(n).side+b.at(n).side)/2,depth:(a.at(n).depth+b.at(n).depth)/2});
           band(l,r,j%2?'#fff':'#172539');
           patch([a.at(l),a.at(r),mid(r),mid(l)],j%2?'#172539':'#fff');
@@ -379,7 +394,7 @@
     const items=[];
     function add(p,kind){
       const rel=camera(p.x,p.y);
-      if(rel.depth<near || rel.depth>510)return;
+      if(rel.depth<near || rel.depth>760)return;
       const q=project(rel);
       if(kind!=='finish' && (q.x< -50*q.k || q.x>w+50*q.k))return;
       items.push({p,kind,q});
@@ -401,13 +416,13 @@
         const panel=(l,r,b,t,color)=>patch([at(l,b),at(r,b),at(r,t),at(l,t)],color);
         ctx.save();
         ctx.globalAlpha*=Karts.clamp((base-q.y)/(base-horizon)*3-.35,0,1);
-        panel(-53,-48,0,42,'#162639');panel(48,53,0,42,'#162639');
-        panel(-55,55,35,48,'#162639');
+        panel(-61,-56,0,42,'#162639');panel(56,61,0,42,'#162639');
+        panel(-63,63,35,48,'#162639');
         for(let j=0;j<20;j++){
-          const x=-50+j*5, top=46-(j%2)*5;
-          panel(x,x+5,top-5,top,'#ecfffa');
+          const x=-60+j*6, top=46-(j%2)*5;
+          panel(x,x+6,top-5,top,'#ecfffa');
         }
-        panel(-55,55,47,49,curb);
+        panel(-63,63,47,49,curb);
         ctx.restore();
         continue;
       }
