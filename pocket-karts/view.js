@@ -301,7 +301,7 @@
     }
     function project(p){
       const k=back/p.depth;
-      return {x:w/2+p.side*k*scale,y:horizon+(base-horizon)*k,k:k*scale};
+      return {x:w/2+p.side*k*scale,y:horizon+(base-horizon-(p.height||0)*scale)*k,k:k*scale};
     }
     // Clip road polygons in camera space before dividing by depth.
     const near=back*(base-horizon)/(h-horizon+3);
@@ -310,7 +310,8 @@
       for(const p of points){
         if((prev.depth<near)!==(p.depth<near)){
           const t=(near-prev.depth)/(p.depth-prev.depth);
-          const edge=project({side:prev.side+(p.side-prev.side)*t,depth:near});
+          const height=prev.height ? prev.height*(1-t) : 0;
+          const edge=project({side:prev.side+(p.side-prev.side)*t,depth:near,height:height+(p.height||0)*t});
           ctx.lineTo(edge.x,edge.y);
         }
         if(p.depth>=near){const q=project(p);ctx.lineTo(q.x,q.y);}
@@ -380,7 +381,7 @@
       const rel=camera(p.x,p.y);
       if(rel.depth<near || rel.depth>510)return;
       const q=project(rel);
-      if(q.x< -50*q.k || q.x>w+50*q.k)return;
+      if(kind!=='finish' && (q.x< -50*q.k || q.x>w+50*q.k))return;
       items.push({p,kind,q});
     }
     // Compare the local tangent with the next bend. Pair roadside chevrons on its outside.
@@ -393,16 +394,24 @@
     for(const {p,kind,q} of items){
       // The local driver is the visual anchor: fade passing traffic behind the seat.
       if(kind==='kart' && p!==s && q.y>base+scale*15)continue;
-      ctx.save();ctx.translate(q.x,q.y);ctx.scale(q.k,q.k);
       if(kind==='finish'){
-        // Fade the arch before passing under it, keeping the driving line clear.
+        // Project each corner on the same cross-section as the finish stripe.
+        // Clip before perspective division, like the road below.
+        const at=(offset,height)=>({...rows[0].at(offset),height});
+        const panel=(l,r,b,t,color)=>patch([at(l,b),at(r,b),at(r,t),at(l,t)],color);
+        ctx.save();
         ctx.globalAlpha*=Karts.clamp((base-q.y)/(base-horizon)*3-.35,0,1);
-        ctx.fillStyle='#162639';ctx.fillRect(-53,-42,5,42);ctx.fillRect(48,-42,5,42);
-        ctx.fillRect(-55,-48,110,13);
-        ctx.fillStyle='#ecfffa';
-        for(let j=0;j<20;j++)ctx.fillRect(-50+j*5,-46+(j%2)*5,5,5);
-        ctx.fillStyle=curb;ctx.fillRect(-55,-49,110,2);
+        panel(-53,-48,0,42,'#162639');panel(48,53,0,42,'#162639');
+        panel(-55,55,35,48,'#162639');
+        for(let j=0;j<20;j++){
+          const x=-50+j*5, top=46-(j%2)*5;
+          panel(x,x+5,top-5,top,'#ecfffa');
+        }
+        panel(-55,55,47,49,curb);
+        ctx.restore();
+        continue;
       }
+      ctx.save();ctx.translate(q.x,q.y);ctx.scale(q.k,q.k);
       if(kind==='sign' && Math.cos(heading-p.angle)>.4){
         ctx.scale(p.dir,1);
         ctx.fillStyle='#1a293c';ctx.fillRect(-1,-15,2,15);ctx.fillRect(-10,-23,20,13);

@@ -294,3 +294,41 @@ test('pocket-karts: rear LEDs brighten progressively and freeze with the race',a
     expect(frames[3][side]).toBeGreaterThan(frames[1][side]);
   }
 });
+
+test('pocket-karts: finish posts meet both shoulders on curved approaches',async({page})=>{
+  await page.goto('pocket-karts/?test=1');
+  const gaps=await page.evaluate(()=>{
+    const ctx=document.querySelector('#circuit').getContext('2d');
+    const scale=Math.min(innerWidth*.008,innerHeight*.009);
+    const horizon=innerHeight*(innerWidth<innerHeight?.34:.285);
+    const base=innerHeight*(innerWidth<innerHeight?.73:.81);
+    const missing=[];
+    for(let track=0;track<12;track++){
+      const s=Karts.race(track,0,0,'time');
+      const [line,next]=s.points,prev=s.points[119];
+      const normal=Math.atan2(next.y-prev.y,next.x-prev.x)+Math.PI/2;
+      for(const index of [109,113]){
+        Object.assign(s,s.points[index]);
+        s.angle=Math.atan2(line.y-s.y,line.x-s.x);
+        KartView.reset();KartView.draw(s,true,false,false,true,0);
+        for(const offset of [-50.5,50.5]){
+          const depth=84+Math.hypot(line.x-s.x,line.y-s.y)+offset*Math.cos(normal-s.angle);
+          const k=84/depth;
+          const x=innerWidth/2+offset*Math.sin(normal-s.angle)*scale*k;
+          const y=horizon+(base-horizon-3*scale)*k;
+          const [r,g,b]=ctx.getImageData(x,y,1,1).data;
+          // On the tight volcano bend the approach fade has already started.
+          const distance=Math.hypot(line.x-s.x,line.y-s.y);
+          const alpha=Math.min(1,3*distance/(84+distance)-.35);
+          // The pixel behind the translucent post can be a curb, stud or asphalt.
+          const post=[22,38,57];
+          if([r,g,b].some((v,j)=>v<post[j]*alpha-2 || v>post[j]*alpha+255*(1-alpha)+2)){
+            missing.push([track,index,offset,r,g,b]);
+          }
+        }
+      }
+    }
+    return missing;
+  });
+  expect(gaps).toEqual([]);
+});
