@@ -103,3 +103,8 @@ input,select,textarea,[contenteditable=true]{user-select:text;-webkit-user-selec
 @media(max-width:479px) and (max-height:527px){
   .garage{grid-template-rows:126px 178px 94px 44px;overflow-y:auto;touch-action:pan-y;align-self:start}
 }
+
+#graphics{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;flex:1 1 100%;font-size:16px}
+header>#graphics{display:none}
+#quality{min-height:44px;max-width:100%}
+#performance{flex-basis:100%;font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}

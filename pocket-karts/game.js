@@ -258,7 +258,12 @@
   };
   const turbo=document.querySelector('[data-input=turbo]');
   function text(id,value){if($(id).textContent!==value) $(id).textContent=value;}
+  let hudTime=-1;
   function updateHud(){
+    // The wheel follows every frame even when the numeric readouts are throttled.
+    if(countdown<=0)paintWheel(s.steering || 0);
+    if(!countdown && !s.finished && s.time>0 && s.time>=hudTime && s.time-hudTime<.05)return;
+    hudTime=countdown?-1:s.time;
     let status=s.rivals.length?`${s.rank} / 6`:modes[mode][0];
     if(mode==='time') status=`${s.time.toFixed(1)} s`;
     if(mode==='drift') status=`${Math.round(s.driftScore)} pts`;
@@ -268,7 +273,6 @@
     text('speed',`${Math.round(s.speed*.62)} km/h`);
     const remaining=Math.round(100*(1-Math.min(1,s.speed/205)))+'%';
     if($('speed').style.getPropertyValue('--remaining')!==remaining) $('speed').style.setProperty('--remaining',remaining);
-    if(countdown<=0)paintWheel(s.steering || 0);
     const charge=Math.round(s.turbo*100)+'%';
     if(turbo.style.getPropertyValue('--charge')!==charge) turbo.style.setProperty('--charge',charge);
     $('signal').classList.toggle('lights',countdown>0);
@@ -280,8 +284,9 @@
     const dt=last?(now-last)/1000:0;last=now;
     if(document.hidden || !running || paused || !allowed()){accumulator=0;return;}
     if(countdown>0){countdown=Math.max(0,countdown-Math.min(.1,dt));updateHud();if(!countdown) tone(720);return;}
-    accumulator+=Math.min(.08,dt);
-    while(accumulator>=1/120 && !s.finished){
+    // Preserve up to 400 ms of active driving even at 3 FPS. Bound long stalls.
+    accumulator+=Math.min(.4,dt);
+    while(accumulator+1e-10>=1/120 && !s.finished){
       const old=s.gates; K.tick(s,input,1/120);accumulator-=1/120;
       if(old!==s.gates && s.gates%12===0 && mode!=='free'){tone(700);award(`lap-${s.laps}`,2);}
       if(school() && round<3 && s.gates>=(round+1)*6 && !s.jump && !s.offroad){

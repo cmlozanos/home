@@ -6,7 +6,8 @@
   const map = document.getElementById('map').getContext('2d');
   const world = document.createElement('canvas');
   const sprites = new Map();
-  let current = '', heading, quality = 1, samples = 0, elapsed = 0, fast = 0;
+  const budget=window.KartPerformance;
+  let current = '', heading, quality=1;
   let w, h;
   function resize() {
     const viewport = window.visualViewport;
@@ -15,16 +16,6 @@
     canvas.width = Math.round(w * quality);
     canvas.height = Math.round(h * quality);
     canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
-  }
-  function sample(dt) {
-    if (!dt || dt > .25) return;
-    samples++; elapsed += dt;
-    if (elapsed < 2) return;
-    const fps = samples / elapsed;
-    fast = fps > 48 ? fast + 1 : 0;
-    const next = fps < 27 ? .75 : fast >= 3 ? 1 : quality;
-    if (next !== quality) { quality = next; resize(); }
-    samples = elapsed = 0;
   }
   function sprite(index) {
     if (!sprites.has(index)) {
@@ -129,8 +120,9 @@
     paint(c); return image;
   }
   function backdrop(s,night,horizon,ground){
-    sky.width=w; sky.height=h;
+    sky.width=canvas.width; sky.height=canvas.height;
     const c=sky.getContext('2d'), dusk=night || [5,7].includes(s.track);
+    c.scale(sky.width/w,sky.height/h);
     const warm=[2,4,10].includes(s.track);
     const mist=dusk?'#9279c1':warm?'#ffd496':'#fff6c7';
     const air=c.createLinearGradient(0,0,0,horizon);
@@ -159,8 +151,11 @@
     grass.addColorStop(0,mist);grass.addColorStop(.27,ground);grass.addColorStop(1,night?'#193044':ground);
     c.fillStyle=grass;c.fillRect(0,horizon,w,h-horizon);
   }
+  function roadPoint(offset){
+    return {side:this.mid.side+offset*this.side,depth:this.mid.depth+offset*this.depth};
+  }
   function panorama(s,night,horizon,ground,spatial){
-    const key=[w,h,s.track,night,spatial].join(':');
+    const key=[w,h,s.track,night,spatial,horizon,quality].join(':');
     if(sceneKey===key) return;
     sceneKey=key;
     if(!spatial)backdrop(s,night,horizon,ground);
@@ -170,7 +165,7 @@
       const prev=points[(i+119)%120], next=points[(i+1)%120];
       const angle=Math.atan2(next.y-prev.y,next.x-prev.x);
       const nx=-Math.sin(angle), ny=Math.cos(angle);
-      markers.push({x:p.x,y:p.y,nx,ny});
+      markers.push({x:p.x,y:p.y,nx,ny,mid:{side:0,depth:0},at:roadPoint});
       if(i%2===0){
         const exit=points[(i+4)%120];
         const bend=Math.sin(Math.atan2(exit.y-next.y,exit.x-next.x)-angle);
@@ -179,7 +174,7 @@
           signs.push({x:p.x-nx*70*dir,y:p.y-ny*70*dir,dir,angle});
         }
       }
-      if(!spatial) for(const side of [-1,1]) {
+      if(!spatial && (i*47)%100<budget.profile().density) for(const side of [-1,1]) {
         const offset=side*(98+(i*17+side*12)%33);
         const x=p.x+nx*offset,y=p.y+ny*offset;
         if(Karts.nearest(x,y,points).distance>78) scenery.push({x,y,variant:(i+(side+1))%3});
@@ -272,7 +267,7 @@
     ctx.save();ctx.translate(w/2,base);
     // Peripheral streaks follow the road, never the horizon or controls.
     ctx.fillStyle=s.boosted?'#a2faff':'#ffffff';
-    for(let i=0;i<18;i++){
+    for(let i=0;i<18*budget.profile().effects;i++){
       const phase=(i*.618+Math.abs(s.roll)*.025)%1;
       const x=(i%2?1:-1)*(16*scale+w*(.09+(i%5)*.05))*(.6+phase);
       const y=h*(phase*.49-.24);
@@ -302,14 +297,16 @@
       if(Math.cos(turn)>.5)target+=Math.sin(turn)*(learner?.38:.22)*Math.min(1,s.speed/75);
     }
     const delta=Math.atan2(Math.sin(target-heading),Math.cos(target-heading));
-    const tick=Math.min(dt,.05);
+    const tick=Math.min(dt,.4);
     const rate=learner?1.28:pilot?1.8:motion?2.1:1.9;
     heading+=Karts.clamp(delta*(1-Math.exp(-tick*(learner?3.8:pilot?4.6:motion?5.8:4.8))),-rate*tick,rate*tick);
     const cos=Math.cos(heading), sin=Math.sin(heading);
-    const spatial=window.KartScenery?.(canvas,s,night,w,h,horizon,base,back*scale,cos,sin);
+    const profile=budget.profile();
+    const spatial=window.KartScenery?.(canvas,s,night,w,h,horizon,base,back*scale,cos,sin,profile);
+    budget.update(canvas,spatial?'WebGL':'Canvas');
     panorama(s,night,horizon,ground,spatial);
     if(spatial)ctx.clearRect(0,0,w,h);
-    else ctx.drawImage(sky,0,0);
+    else ctx.drawImage(sky,0,0,w,h);
     function camera(x,y){
       const dx=x-s.x,dy=y-s.y;
       return {side:dy*cos-dx*sin,depth:back+dx*cos+dy*sin};
@@ -334,10 +331,13 @@
       }
       ctx.closePath();ctx.fillStyle=color;ctx.fill();
     }
-    const rows=markers.map(p=>{
-      const mid=camera(p.x,p.y), side=p.ny*cos-p.nx*sin, depth=p.nx*cos+p.ny*sin;
-      return {mid,at:n=>({side:mid.side+n*side,depth:mid.depth+n*depth})};
-    });
+    // Reuse the 120 rows rather than allocating a closure per point per frame.
+    const rows=markers;
+    for(const p of rows){
+      const dx=p.x-s.x,dy=p.y-s.y;
+      p.mid.side=dy*cos-dx*sin;p.mid.depth=back+dx*cos+dy*sin;
+      p.side=p.ny*cos-p.nx*sin;p.depth=p.nx*cos+p.ny*sin;
+    }
     const sections=[];
     for(let i=0;i<120;i++){
       const a=rows[i],b=rows[(i+1)%120],z=(a.mid.depth+b.mid.depth)/2;
@@ -390,7 +390,7 @@
       fog.addColorStop(0,night?'#665881':'#e2eddc');fog.addColorStop(1,'#e2eddc00');
       ctx.fillStyle=fog;ctx.fillRect(0,horizon,w,(base-horizon)*.36);
     }
-    if(motion)wake(s,scale,base);
+    if(motion && profile.effects)wake(s,scale,base);
     const items=[];
     function add(p,kind){
       const rel=camera(p.x,p.y);
@@ -449,10 +449,10 @@
         ctx.fillStyle='#07162577';ctx.beginPath();ctx.ellipse(0,-1,15,3,0,0,Math.PI*2);ctx.fill();
         if(p.jump)ctx.translate(0,-9*p.jump);
         // Slip moves the smoke, never the rigid kart, driver or tyres.
-        if(p===s && motion && p.drifts && !p.jump){
+        if(p===s && motion && profile.effects && p.drifts && !p.jump){
           const drift=Karts.clamp(p.slip/230,-.15,.15);
           ctx.fillStyle='#eef6ff66';
-          for(let i=0;i<8;i++){
+          for(let i=0;i<8*profile.effects;i++){
             const t=(i*.37+p.time*2.5)%1;
             ctx.beginPath();ctx.arc((i%2?11:-11)+drift*t*60,t*13,1+3*t,0,Math.PI*2);ctx.fill();
           }
@@ -467,7 +467,10 @@
   }
   function draw(s,active,night,motion,font,dt){
     if(!w)resize();
-    if(active)sample(dt);
+    if(active)budget.sample(dt);
+    else budget.menu();
+    const next=active?budget.profile().scale:1;
+    if(next!==quality){quality=next;resize();}
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
     if(active){race(s,night,motion,dt);return;}
     bake(s,night,font);
@@ -475,6 +478,6 @@
     ctx.save();ctx.translate(w/2,h/2);ctx.rotate(-.15);ctx.scale(z,z);
     ctx.drawImage(world,-600,-480,1200,960);ctx.restore();
   }
-  function reset(){heading=undefined;elapsed=samples=fast=0;}
+  function reset(){heading=undefined;budget.startRace();}
   window.KartView={preview,draw,reset,resize(){resize();current='';sceneKey='';}};
 })();

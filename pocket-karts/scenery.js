@@ -4,11 +4,19 @@
   'use strict';
   const tau = Math.PI * 2;
   const rgb = hex => [16,8,0].map(shift => ((parseInt(hex,16) >> shift) & 255) / 255);
-  function landscape(state) {
+  function landscape(state,profile) {
     const id = state.track, vertices = [];
+    const sectors=[];
+    let start=0, omit=false;
+    function sector(x,y,radius,reach){
+      const end=vertices.length/6;
+      if(end>start)sectors.push({x,y,radius,reach,start,count:end-start});
+      start=end;
+    }
     let seed = 131 + id;
     const random = () => (seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296;
     function face(a,b,c,color,light=1) {
+      if(omit)return;
       const [r,g,bv] = rgb(color).map(v=>v*light);
       for(const p of [a,b,c]) vertices.push(...p,r,g,bv);
     }
@@ -16,6 +24,8 @@
       face(a,b,c,color,light); face(a,c,d,color,light);
     }
     function tower(x,y,z,r,top,h,color,n=12,stretch=1) {
+      if(omit)return;
+      if(profile.scale<1)n=Math.max(5,Math.round(n*profile.scale));
       const point=(i,radius,height)=>[x+radius*Math.cos(i*tau/n),y+radius*stretch*Math.sin(i*tau/n),height];
       for(let i=0;i<n;i++) {
         const a=point(i,r,z), b=point(i+1,r,z), c=point(i+1,top,z+h), d=point(i,top,z+h);
@@ -25,6 +35,7 @@
       }
     }
     function box(x,y,z,w,d,h,color) {
+      if(omit)return;
       const a=x-w/2,b=x+w/2,c=y-d/2,e=y+d/2,t=z+h;
       for(const [u,v,i,j,l] of [[a,c,b,c,1],[b,c,b,e,.83],[b,e,a,e,.65],[a,e,a,c,.74]])
         quad([u,v,z],[i,j,z],[i,j,t],[u,v,t],color,l);
@@ -135,8 +146,9 @@
     }
     const ground=['45935a','16b8c6','d98e53','b6dff5','492437','211942','739447','151638','f898ad','247557','535366','43895c'][id];
     // Subdivide the floor so vertex fog stays attached to the horizon when turning.
-    for(let x=-2400;x<2400;x+=160)for(let y=-2400;y<2400;y+=160)
-      quad([x,y,-1],[x+160,y,-1],[x+160,y+160,-1],[x,y+160,-1],ground);
+    const step=profile.scale<.8?240:160;
+    for(let x=-2400;x<2400;x+=step)for(let y=-2400;y<2400;y+=step)
+      quad([x,y,-1],[x+step,y,-1],[x+step,y+step,-1],[x,y+step,-1],ground);
     function ribbon(t,width,z) {
       return [t,Math.sin(t*.011)*65+width,z];
     }
@@ -186,8 +198,11 @@
     for(let i=0;i<950;i++) {
       const x=random()*2000-1000,y=random()*1600-800,r=3+random()*19;
       const color=id===1?'7af8ef':id===4?'ff6326':ground;
-      face([x-r,y,0],[x+r,y,0],[x,y+1+random()*4,0],color,.74+random()*.6);
+      const extent=1+random()*4, light=.74+random()*.6;
+      if(i<9.5*profile.density)face([x-r,y,0],[x+r,y,0],[x,y+extent,0],color,light);
     }
+    // Floor and continuous features cannot be culled by a roadside anchor.
+    sector(0,0,Infinity,Infinity);
     for(let i=0;i<36;i++) {
       const a=i*tau/36, x=1430*Math.cos(a),y=1240*Math.sin(a),h=70+random()*125;
       switch(id) {
@@ -207,6 +222,7 @@
         if(i%6===0) crater(x,y,216,294);
         else tower(x,y,0,160,0,h,'51273b',8);
       }
+      sector(x,y,230,1450);
     }
     for(let i=0;i<120;i++) {
       const p=state.points[i],next=state.points[(i+1)%120];
@@ -216,6 +232,8 @@
         const offset=side*(112+random()*72),x=p.x-offset*Math.sin(a),y=p.y+offset*Math.cos(a);
         if(Karts.nearest(x,y,state.points).distance<108)continue;
         const h=27+random()*39;
+        // Preserve the random sequence across profiles, even for omitted props.
+        omit=(i*37+(side+1)*19)%100>=profile.density;
         // Contact shadows and shoreline foam, baked into the static mesh.
         const radius=id===1?46:id===5||id===11?40:24;
         const shade=id===1?'acfff7':ground;
@@ -256,9 +274,10 @@
           tower(x,y,0,37,31,2,'ff6b1c',9);
           for(let j=-1;j<=1;j++)tower(x+j*15,y+j*8,0,14,11,h*(.32+random()),'45354b',6);
         }
+        if(!omit)sector(x,y,60,profile.reach);
       }
     }
-    return new Float32Array(vertices);
+    return {data:new Float32Array(vertices),sectors};
   }
   const vertex=`
     attribute vec3 position, paint;
@@ -275,11 +294,15 @@
     }`;
   const fragment=`precision mediump float; varying vec3 color;
     void main(){gl_FragColor=vec4(color,1.0);}`;
-  let render;
+  let render,layer;
   function create(canvas) {
-    const layer=document.createElement('canvas');
+    layer=document.createElement('canvas');
     const gl=layer.getContext('webgl',{antialias:false,alpha:true});
     if(!gl)return null;
+    layer.addEventListener('webglcontextlost',event=>event.preventDefault());
+    layer.addEventListener('webglcontextrestored',()=>{
+      layer.remove();render=undefined;
+    });
     const program=gl.createProgram();
     for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
       const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);
@@ -300,16 +323,19 @@
     layer.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';
     layer.id='landscape';
     layer.setAttribute('aria-hidden','true');canvas.before(layer);
-    let track,count,theme;
-    return (s,night,w,h,horizon,base,focal,cos,sin)=>{
+    let track,sectors,theme,detail;
+    return (s,night,w,h,horizon,base,focal,cos,sin,profile)=>{
       if(gl.isContextLost())return false;
       if(layer.width!==canvas.width||layer.height!==canvas.height){
         layer.width=canvas.width;layer.height=canvas.height;gl.viewport(0,0,layer.width,layer.height);
       }
-      layer.style.width=canvas.style.width;layer.style.height=canvas.style.height;
-      if(track!==s.track){
-        track=s.track;const data=landscape(s);count=data.length/6;
-        gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+      if(layer.style.width!==canvas.style.width)layer.style.width=canvas.style.width;
+      if(layer.style.height!==canvas.style.height)layer.style.height=canvas.style.height;
+      if(track!==s.track || detail!==profile){
+        track=s.track;detail=profile;
+        const batch=landscape(s,profile);
+        sectors=batch.sectors;
+        gl.bufferData(gl.ARRAY_BUFFER,batch.data,gl.STATIC_DRAW);
       }
       const key=track+':'+night;
       if(theme!==key){
@@ -325,11 +351,30 @@
       gl.uniform4f(camera,s.x,s.y,cos,sin);
       gl.uniform4f(lens,2*focal/w,1-2*horizon/h,168*(base-horizon)/h,2*focal/h);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES,0,count);return true;
+      // Test bounding circles against both horizontal frustum planes. Submit
+      // consecutive visible ranges in one call, without rebuilding the buffer.
+      const slope=w/(2*focal), margin=Math.hypot(1,slope);
+      let first=0,count=0;
+      for(const part of sectors){
+        const dx=part.x-s.x,dy=part.y-s.y;
+        const depth=84+dx*cos+dy*sin, side=dy*cos-dx*sin;
+        if(depth < -part.radius || depth>part.reach+part.radius || Math.abs(side)>slope*depth+margin*part.radius)continue;
+        if(part.start!==first+count){
+          if(count)gl.drawArrays(gl.TRIANGLES,first,count);
+          first=part.start;count=0;
+        }
+        count+=part.count;
+      }
+      if(count)gl.drawArrays(gl.TRIANGLES,first,count);
+      return true;
     };
   }
   window.KartScenery=(canvas,s,...args)=>{
-
+    if(!window.KartPerformance.spatial()){
+      if(layer && !layer.hidden)layer.hidden=true;
+      return false;
+    }
+    if(layer && layer.hidden)layer.hidden=false;
     if(render===undefined)render=create(canvas);
     return render && render(s,...args);
   };

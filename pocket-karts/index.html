@@ -4,13 +4,18 @@
 <meta name="theme-color" content="#102d3b"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Mini Karts</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=3.3.0-ui"><link rel="stylesheet" href="school.css?v=3.0.0"><link rel="stylesheet" href="family-v2/family.css?v=2.0.0">
+<link rel="stylesheet" href="style.css?v=4.2.0"><link rel="stylesheet" href="school.css?v=3.0.0"><link rel="stylesheet" href="family-v2/family.css?v=2.0.0">
 </head><body>
 <canvas id="circuit" aria-label="Circuito de karts"></canvas>
 <header><span data-family-slot></span>
 <button id="sound" data-family-setting aria-label="Activar sonido" aria-pressed="false">🔇</button>
 <button id="assist" data-family-setting aria-label="Aceleración suave automática activada" aria-pressed="true">🤝 ✓</button>
 <button id="help" data-family-setting aria-label="Cómo jugar">?</button>
+<div id="graphics" data-family-setting>
+  <label for="quality">Calidad gráfica</label>
+  <select id="quality"><option value="auto">Automática</option></select>
+  <span id="performance"></span>
+</div>
 <button id="pause" aria-label="Pausar" hidden>Ⅱ</button></header>
 <div id="hud" hidden><div class="dashboard"><b id="position"></b><span id="laps" aria-label="Vueltas"></span><span id="speed"></span></div>
 <canvas id="map" width="240" height="170" aria-label="Posiciones en el circuito"></canvas><div id="signal" role="status"></div></div>
@@ -52,5 +57,5 @@
 </nav>
 <div id="school" hidden></div>
 <script src="learning-profile.js?v=20260928-4"></script><script src="reading-words.js?v=20260928-1"></script><script src="learning-gate.js?v=20260928-4"></script>
-<script src="core.js?v=4.1.0"></script><script src="art.js?v=4.0.1"></script><script src="school.js?v=3.0.0"></script><script src="scenery.js?v=4.1.0"></script><script src="view.js?v=4.1.0"></script><script src="game.js?v=4.1.0"></script>
+<script src="core.js?v=4.1.0"></script><script src="art.js?v=4.0.1"></script><script src="school.js?v=3.0.0"></script><script src="performance.js?v=4.2.0"></script><script src="scenery.js?v=4.2.0"></script><script src="view.js?v=4.2.0"></script><script src="game.js?v=4.2.0"></script>
 <script defer src="family-v2/family.js?v=2.0.0" data-game="pocket-karts"></script></body></html>

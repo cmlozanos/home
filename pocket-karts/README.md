@@ -1,8 +1,16 @@
-# Mini Karts 4.1.0 · Family V2
+# Mini Karts 4.2.0 · Family V2
 
 [Jugar](https://cmlozanos.github.io/home/pocket-karts/) · [Licencias](THIRD_PARTY.md) · [Pictogramas](READING_ASSETS.md)
 
 Elige un vehículo, un circuito, la modalidad y las ayudas. Toca directamente uno de los ocho karts y uno de los doce circuitos. En pantallas compactas la cabecera de cada grupo indica el nombre elegido. Cada miniatura combina la carrocería o el trazado real con un elemento distintivo del escenario. Sigue las marcas amarillas: tu kart permanece centrado en la parte inferior, visto desde atrás. El minimapa sitúa al resto de pilotos.
+
+## Rendimiento 4.2
+
+En **Adultos → Calidad gráfica**, Automática inicia en Ligero si el navegador indica Galaxy Tab 4 SM-T530/531, Android 4/5 o hasta 1 GB; con hasta 2 GB o dos procesadores lógicos, en Equilibrado; en otro caso, en Ultra. Son pistas locales y opcionales, no una identificación fiable. El juego no transmite estos datos. Se puede fijar la calidad durante la sesión. Tras jugar se muestra la última muestra de carrera (perfil, motor, resolución interna y FPS); no se miden los menús.
+
+Ligero, Equilibrado, Alto y Ultra usan respectivamente 60, 75, 90 y 100 % de cada dimensión CSS en carrera. Los controles y el texto HTML se mantienen a tamaño nativo. Las mallas y el decorado se preparan por circuito y perfil; se recortan sectores fuera de cámara. Sin WebGL se reutiliza el paisaje Canvas precalculado. Dos muestras consecutivas de menos de 27 FPS reducen un nivel; cuatro por encima de 50 lo suben. Cada muestra necesita al menos 2 s y 4 cuadros. Si Ligero sigue lento, se usa Canvas hasta la siguiente carrera o selección manual. Tras pausas no se recupera tiempo inactivo. El acumulador limita cada intervalo activo a 400 ms para acotar bloqueos extremos.
+
+Desde `home`: `node_modules/.bin/playwright test tests/karts-performance.spec.cjs --project=tablet`. Compara detección simulada, panel adulto, reloj a 3–60 FPS y geometría de los doce circuitos; no mide una GPU Android real.
 
 ## Circuitos 4.1
 
@@ -31,7 +39,7 @@ Letras, Palabras, Matemáticas y Memoria paran la simulación tres veces. La dif
 
 ## Arte, rendimiento y pruebas
 
-Carretera y pilotos en Canvas 2D con perspectiva trasera, horizonte fijo y sin zoom por velocidad. En carrera se proyectan los bordes de los mismos 120 puntos físicos. Se suaviza el rumbo por el arco corto incluso con movimiento reducido; no hay balanceo de la pantalla. El salto solo eleva al kart. El minimapa permanece orientado al circuito. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El buffer de carrera parte de 1× y baja a 0,75× con fotogramas lentos sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-4.1.0` es independiente; completar la primera carga con red.
+Carretera y pilotos en Canvas 2D con perspectiva trasera, horizonte fijo y sin zoom por velocidad. En carrera se proyectan los bordes de los mismos 120 puntos físicos. Se suaviza el rumbo por el arco corto incluso con movimiento reducido; no hay balanceo de la pantalla. El salto solo eleva al kart. El minimapa permanece orientado al circuito. `art.js` dibuja los karts y fondos originales, `view.js` conserva una textura del escenario activo y los sprites. El perfil adapta el buffer de carrera sin cambiar el campo de visión. `core.js` avanza a 120 pasos por segundo. El kit Family V2 conserva su versión 2.0.0 y Playwrite ES. La caché del juego `pocket-karts-4.2.0` es independiente; completar la primera carga con red.
 
 Desde `pocket-karts/`, `make check` comprueba sintaxis y modelo (96 combinaciones base y 288 competitivas, recuperación, atajos, turbo y recogida). Desde `home/`, con el entorno Playwright existente, `npx --no-install playwright test tests/mini-karts.spec.cjs tests/new-racing.spec.cjs tests/racing-finish.spec.cjs tests/v2/fit.spec.cjs --project=tablet -g pocket-karts`. `?test=1` expone una instantánea de lectura, no permite desbloqueo ni modificar la carrera. Emular no certifica Android físico.
 
